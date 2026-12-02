@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { HeaderLight } from '../components/HeaderLight';
 import { LegalDisclaimer } from '../components/LegalDisclaimer';
-import { Centered, IdeaGeneratorResults } from '../components/IdeaGeneratorResults';
+import { IdeaGeneratorResults } from '../components/IdeaGeneratorResults';
+import { IdeaGeneratorLoading } from '../components/IdeaGeneratorLoading';
 import { trackEvent } from '../lib/posthog';
 import {
   QUESTIONS,
@@ -140,17 +141,11 @@ function QuestionnaireForm({ onDone }: { onDone: (s: SavedIdeaResults) => void }
 
   if (status === 'generating') {
     return (
-      <Centered spinner title={`Reading your answers${draft.firstName ? `, ${draft.firstName.trim().split(' ')[0]}` : ''}…`}>
-        {chars === 0
-          ? 'We’re finding product directions that fit you. This usually takes about a minute. Keep this page open.'
-          : 'Writing your directions, niche ideas and SmartScout prompt…'}
-        <span className="block mt-6 h-2 max-w-xs mx-auto bg-gray-100 rounded-full overflow-hidden">
-          <span
-            className="block h-full bg-blue-600 transition-all duration-500"
-            style={{ width: `${Math.min(95, 5 + (chars / 6000) * 90)}%` }}
-          />
-        </span>
-      </Centered>
+      <IdeaGeneratorLoading
+        firstName={draft.firstName.trim().split(' ')[0] || ''}
+        q1={draft.answers.q1}
+        chars={chars}
+      />
     );
   }
 
