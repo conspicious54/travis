@@ -107,16 +107,6 @@ export interface IdeaResults {
   smartscout: { passions: string[]; seed_ideas: string[] };
 }
 
-export type IdeaStatus = 'pending' | 'ready' | 'error';
-
-/** What /.netlify/functions/ideagenerator-get returns. */
-export interface IdeaResultsResponse {
-  status: IdeaStatus;
-  first_name: string;
-  q1: string;
-  results: IdeaResults | null;
-}
-
 /* ───── SmartScout MCP prompt (tab 3) ─────────────────────────── */
 
 export const SMARTSCOUT_COURSE_URL =
@@ -165,4 +155,82 @@ export function passionsFromQ1(q1: string): string[] {
     .map((s) => s.replace(/^[\s\-*\d.)]+/, '').trim())
     .filter((s) => s.length > 1 && s.length < 60)
     .slice(0, 4);
+}
+
+/* ───── browser: call the edge function and read the stream ───── */
+
+export const RESULTS_STORAGE_KEY = 'ideagenerator_results_v1';
+
+export interface SavedIdeaResults {
+  first_name: string;
+  q1: string;
+  results: IdeaResults;
+  created_at: string;
+}
+
+/** POSTs the answers to /api/ideagenerator, reads the passed-through
+ *  Anthropic event stream, and returns the parsed results.
+ *  onProgress gets the number of characters received so far. */
+export async function generateIdeas(
+  payload: { first_name: string; answers: Record<QuestionKey, string>; website: string },
+  onProgress?: (chars: number) => void,
+): Promise<IdeaResults> {
+  const res = await fetch('/api/ideagenerator', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok || !res.body) {
+    let detail = `status_${res.status}`;
+    try { detail = ((await res.json()) as { error?: string }).error || detail; } catch { /* no-op */ }
+    throw new Error(detail);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let text = '';
+  let stopReason = '';
+
+  const handleEvent = (raw: string) => {
+    const data = raw
+      .split('\n')
+      .filter((l) => l.startsWith('data:'))
+      .map((l) => l.slice(5).trim())
+      .join('');
+    if (!data) return;
+    let ev: {
+      type?: string;
+      delta?: { type?: string; text?: string; stop_reason?: string };
+      error?: { message?: string };
+    };
+    try { ev = JSON.parse(data); } catch { return; }
+    if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
+      text += ev.delta.text;
+      onProgress?.(text.length);
+    } else if (ev.type === 'message_delta' && ev.delta?.stop_reason) {
+      stopReason = ev.delta.stop_reason;
+    } else if (ev.type === 'error') {
+      throw new Error(ev.error?.message || 'stream_error');
+    }
+  };
+
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let idx;
+    while ((idx = buffer.indexOf('\n\n')) !== -1) {
+      handleEvent(buffer.slice(0, idx));
+      buffer = buffer.slice(idx + 2);
+    }
+  }
+  if (buffer.trim()) handleEvent(buffer);
+
+  if (stopReason && stopReason !== 'end_turn') throw new Error(`stop_${stopReason}`);
+  try {
+    return JSON.parse(text) as IdeaResults;
+  } catch {
+    throw new Error('unreadable_results');
+  }
 }

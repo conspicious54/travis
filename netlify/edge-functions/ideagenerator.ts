@@ -1,30 +1,30 @@
-import type { Handler, HandlerEvent } from '@netlify/functions';
 import Anthropic from '@anthropic-ai/sdk';
-import { connectBlobs, getRecord, saveRecord } from '../lib/ideagenerator-store';
-import { LENSES, QUESTIONS, type IdeaResults } from '../../src/lib/ideagenerator';
+import { LENSES, QUESTIONS } from '../../src/lib/ideagenerator.ts';
 
-/* ───── /.netlify/functions/ideagenerator-generate-background ────
-   Netlify background function (the "-background" suffix gives it up
-   to 15 minutes and makes the caller get an instant 202). Called by
-   ideagenerator-submit right after a submission is saved, and by the
-   results page's "Try again" button after a failure.
+/* ───── POST /api/ideagenerator (Netlify Edge Function) ──────────
+   Takes the /ideagenerator questionnaire answers and streams Claude's
+   reply straight back to the browser. Nothing is stored: the page
+   keeps the answers and results in the student's own localStorage.
 
-   Reads the record, asks Claude for:
-     1. broad product directions (deliberately not specific products)
-     2. Niche Down Playbook ideas (15 lenses + stacks) for 3 generic
-        products drawn from those directions
-     3. the passions + seed ideas that fill the SmartScout MCP prompt
-   and writes them back onto the record with status "ready" (or
-   "error"). The page polls ideagenerator-get for the result.
+   Why an edge function: Claude takes about a minute, and regular
+   Netlify functions are cut off after 10 seconds. Edge functions can
+   keep a streamed response open as long as data is flowing.
 
-   Only runs for records in "pending" or "error", so it can't be used
-   to re-bill a finished record.
+   The Anthropic SSE stream is passed through untouched (the SDK's
+   .asResponse()), so this function does almost no CPU work; the page
+   reads the text deltas and parses the JSON at the end.
+
+   Body (POST, application/json):
+     { first_name?, answers: { q1..q7 }, website? (honeypot) }
 
    Env vars:
-     ANTHROPIC_API_KEY   required (same key launchroom-brainstorm uses)
+     ANTHROPIC_API_KEY   required
 ──────────────────────────────────────────────────────────────── */
 
+declare const Netlify: { env: { get(name: string): string | undefined } };
+
 const MODEL = 'claude-opus-5-5';
+const MAX_ANSWER = 5000;
 
 const SYSTEM_PROMPT = `You are a product research coach at Passion Product, Travis Marziani's Amazon FBA program. A student who feels stuck on product research filled in a short questionnaire about their interests, spending, frustrations, expertise and ideal customer. Turn their answers into a starting point for research.
 
@@ -61,10 +61,7 @@ const obj = (properties: Record<string, unknown>) => ({
 
 const RESULTS_SCHEMA = obj({
   summary: str,
-  directions: {
-    type: 'array',
-    items: obj({ name: str, why_it_fits: str, example_spaces: strArr }),
-  },
+  directions: { type: 'array', items: obj({ name: str, why_it_fits: str, example_spaces: strArr }) },
   playbook: {
     type: 'array',
     items: obj({
@@ -77,76 +74,74 @@ const RESULTS_SCHEMA = obj({
   smartscout: obj({ passions: strArr, seed_ideas: strArr }),
 });
 
-export const handler: Handler = async (event: HandlerEvent) => {
-  connectBlobs(event);
-  if (event.httpMethod !== 'POST') return { statusCode: 405, body: '' };
+const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-  let id = '';
+export default async (req: Request): Promise<Response> => {
+  if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' });
+
+  // Only our own page may call this (it spends API credit).
+  const origin = req.headers.get('origin');
+  if (origin && new URL(origin).host !== new URL(req.url).host) return json(403, { error: 'forbidden' });
+
+  let body: { first_name?: unknown; answers?: Record<string, unknown>; website?: unknown };
   try {
-    id = String(JSON.parse(event.body || '{}').id || '');
-  } catch { /* fall through */ }
-
-  const record = await getRecord(id);
-  if (!record) {
-    console.warn('[ideagenerator-generate] no record for id', id);
-    return { statusCode: 404, body: '' };
+    body = await req.json();
+  } catch {
+    return json(400, { error: 'invalid_json' });
   }
-  if (record.status === 'ready') return { statusCode: 200, body: '' };
+  if (clean(body.website, 200)) return json(400, { error: 'rejected' });
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    await saveRecord({ ...record, status: 'error', error: 'anthropic_key_missing' });
-    return { statusCode: 500, body: '' };
-  }
+  const answers = QUESTIONS.map((q) => ({ q, a: clean(body.answers?.[q.key], MAX_ANSWER) }));
+  if (!answers.some((x) => x.a)) return json(400, { error: 'answers_required' });
+  const firstName = clean(body.first_name, 80);
 
-  const answersText = QUESTIONS.map(
-    (q, i) => `${i + 1}. ${q.title}\n${record.answers[q.key]?.trim() || '(no answer)'}`,
-  ).join('\n\n');
+  const apiKey = Netlify.env.get('ANTHROPIC_API_KEY');
+  if (!apiKey) return json(500, { error: 'anthropic_key_missing' });
+
+  const answersText = answers
+    .map(({ q, a }, i) => `${i + 1}. ${q.title}\n${a || '(no answer)'}`)
+    .join('\n\n');
 
   try {
     const client = new Anthropic({ apiKey });
-    const stream = client.beta.messages.stream({
-      model: MODEL,
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      thinking: { type: 'adaptive' },
-      output_config: {
-        effort: 'medium',
-        format: { type: 'json_schema', schema: RESULTS_SCHEMA },
-      },
-      system: SYSTEM_PROMPT,
-      messages: [
-        {
-          role: 'user',
-          content: `Student's first name: ${record.name.split(' ')[0]}\n\n<answers>\n${answersText}\n</answers>`,
+    const upstream = await client.beta.messages
+      .create({
+        model: MODEL,
+        max_tokens: 16000,
+        stream: true,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        thinking: { type: 'adaptive' },
+        output_config: {
+          effort: 'medium',
+          format: { type: 'json_schema', schema: RESULTS_SCHEMA },
         },
-      ],
-    });
-    const message = await stream.finalMessage();
+        system: SYSTEM_PROMPT,
+        messages: [
+          {
+            role: 'user',
+            content: `${firstName ? `Student's first name: ${firstName}\n\n` : ''}<answers>\n${answersText}\n</answers>`,
+          },
+        ],
+      })
+      .asResponse();
 
-    if (message.stop_reason !== 'end_turn') {
-      throw new Error(`stop_reason_${message.stop_reason}`);
-    }
-    const text = message.content
-      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('');
-    const results = JSON.parse(text) as IdeaResults;
-
-    await saveRecord({
-      ...record,
-      status: 'ready',
-      results,
-      error: undefined,
-      generated_at: new Date().toISOString(),
+    return new Response(upstream.body, {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' },
     });
-    return { statusCode: 200, body: '' };
   } catch (err) {
-    const detail =
-      err instanceof Anthropic.APIError ? `anthropic_${err.status}: ${err.message}` : String(err);
-    console.error('[ideagenerator-generate] failed', id, detail);
-    await saveRecord({ ...record, status: 'error', error: detail.slice(0, 500) });
-    return { statusCode: 500, body: '' };
+    const detail = err instanceof Anthropic.APIError ? `anthropic_${err.status}: ${err.message}` : String(err);
+    console.error('[ideagenerator] failed', detail);
+    return json(502, { error: 'generation_failed', detail: detail.slice(0, 300) });
   }
 };
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+export const config = { path: '/api/ideagenerator' };

@@ -1,21 +1,18 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { trackEvent } from '../lib/posthog';
 import {
   SMARTSCOUT_COURSE_URL,
   buildSmartScoutPrompt,
   passionsFromQ1,
   type IdeaResults,
-  type IdeaResultsResponse,
+  type SavedIdeaResults,
 } from '../lib/ideagenerator';
 
-/* ───── /ideagenerator?r=<id> results ────────────────────────────
-   Polls ideagenerator-get until the background function has written
-   the results, then shows three tabs: broad directions, Niche Down
-   Playbook ideas, and the filled-in SmartScout MCP prompt.
+/* ───── /ideagenerator results ───────────────────────────────────
+   Three tabs built from the results the page saved in the student's
+   own localStorage: broad directions, Niche Down Playbook ideas, and
+   the filled-in SmartScout MCP prompt. Nothing here talks to a server.
 ──────────────────────────────────────────────────────────────── */
-
-const POLL_MS = 4000;
-const GIVE_UP_MS = 5 * 60 * 1000;
 
 type Tab = 'directions' | 'playbook' | 'smartscout';
 
@@ -25,95 +22,21 @@ const TABS: { key: Tab; label: string; short: string }[] = [
   { key: 'smartscout', label: 'Your SmartScout Prompt', short: 'SmartScout' },
 ];
 
-export function IdeaGeneratorResults({ id }: { id: string }) {
-  const [data, setData] = useState<IdeaResultsResponse | null>(null);
-  const [phase, setPhase] = useState<'loading' | 'ready' | 'error' | 'slow' | 'missing'>('loading');
+export function IdeaGeneratorResults({
+  saved,
+  onStartOver,
+}: {
+  saved: SavedIdeaResults;
+  onStartOver: () => void;
+}) {
   const [tab, setTab] = useState<Tab>('directions');
-  const startedRef = useRef(Date.now());
-
-  const poll = useCallback(async () => {
-    try {
-      const res = await fetch(`/.netlify/functions/ideagenerator-get?id=${encodeURIComponent(id)}`);
-      if (res.status === 404) return setPhase('missing');
-      if (!res.ok) throw new Error(String(res.status));
-      const body = (await res.json()) as IdeaResultsResponse;
-      setData(body);
-      if (body.status === 'ready' && body.results) {
-        setPhase('ready');
-        trackEvent('ideagenerator_results_viewed');
-      } else if (body.status === 'error') {
-        setPhase('error');
-      } else if (Date.now() - startedRef.current > GIVE_UP_MS) {
-        setPhase('slow');
-      }
-    } catch {
-      if (Date.now() - startedRef.current > GIVE_UP_MS) setPhase('slow');
-    }
-  }, [id]);
-
-  useEffect(() => {
-    if (phase !== 'loading') return;
-    poll();
-    const t = setInterval(poll, POLL_MS);
-    return () => clearInterval(t);
-  }, [phase, poll]);
-
-  async function retry() {
-    trackEvent('ideagenerator_retry');
-    startedRef.current = Date.now();
-    setPhase('loading');
-    try {
-      await fetch('/.netlify/functions/ideagenerator-generate-background', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
-    } catch { /* polling will surface the outcome */ }
-  }
-
-  if (phase === 'missing') {
-    return (
-      <Centered emoji="🔎" title="We couldn’t find these results">
-        The link may be incomplete. <a href="/ideagenerator" className="text-blue-600 font-semibold underline">Fill in the questionnaire</a> to get new ones.
-      </Centered>
-    );
-  }
-
-  if (phase === 'loading' || phase === 'slow') {
-    return (
-      <Centered
-        emoji={phase === 'slow' ? '⏳' : undefined}
-        spinner={phase === 'loading'}
-        title={phase === 'slow' ? 'This is taking longer than usual' : `Reading your answers${data?.first_name ? `, ${data.first_name}` : ''}…`}
-      >
-        {phase === 'slow' ? (
-          <>
-            Bookmark this page and check back in a few minutes, or{' '}
-            <button onClick={retry} className="text-blue-600 font-semibold underline">try again</button>.
-          </>
-        ) : (
-          'We’re building your product directions, niche ideas and SmartScout prompt. This usually takes about a minute. Keep this page open.'
-        )}
-      </Centered>
-    );
-  }
-
-  if (phase === 'error' || !data?.results) {
-    return (
-      <Centered emoji="⚠️" title="Something went wrong building your results">
-        Your answers are saved.{' '}
-        <button onClick={retry} className="text-blue-600 font-semibold underline">Try again</button>
-      </Centered>
-    );
-  }
-
-  const results = data.results;
+  const { results, first_name } = saved;
 
   return (
     <div className="max-w-4xl mx-auto px-4 pb-20">
       <div className="text-center pt-12 pb-8">
         <h1 className="text-[2rem] sm:text-[2.5rem] md:text-[3rem] tracking-tight leading-tight text-gray-900">
-          {data.first_name ? `${data.first_name}, here’s ` : 'Here’s '}
+          {first_name ? `${first_name}, here’s ` : 'Here’s '}
           <span className="font-bold">where to start</span>
         </h1>
         <p className="mt-5 text-lg text-gray-600 max-w-2xl mx-auto">{results.summary}</p>
@@ -143,7 +66,12 @@ export function IdeaGeneratorResults({ id }: { id: string }) {
 
       {tab === 'directions' && <DirectionsTab results={results} onNext={() => setTab('playbook')} />}
       {tab === 'playbook' && <PlaybookTab results={results} onNext={() => setTab('smartscout')} />}
-      {tab === 'smartscout' && <SmartScoutTab results={results} q1={data.q1} />}
+      {tab === 'smartscout' && <SmartScoutTab results={results} q1={saved.q1} />}
+
+      <p className="mt-12 text-center text-sm text-gray-500">
+        These results are saved in this browser only.{' '}
+        <button onClick={onStartOver} className="underline hover:text-gray-800">Start over with new answers</button>
+      </p>
     </div>
   );
 }
@@ -347,7 +275,7 @@ function NextButton({ onClick, children }: { onClick: () => void; children: Reac
   );
 }
 
-function Centered({
+export function Centered({
   title,
   children,
   emoji,
