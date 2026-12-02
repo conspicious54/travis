@@ -69,6 +69,7 @@ const ScalersConfirmation          = lz(() => import('./pages/ScalersConfirmatio
 const ScalersDq                    = lz(() => import('./pages/ScalersDq'),           'ScalersDq');
 const ScalersArbitrage             = lz(() => import('./pages/ScalersArbitrage'),    'ScalersArbitrage');
 const CustomLaunchRoom             = lz(() => import('./pages/CustomLaunchRoom'),    'CustomLaunchRoom');
+const IdeaGenerator                = lz(() => import('./pages/IdeaGenerator'),       'IdeaGenerator');
 
 /* SPA route tracker.
    Both Whop and HubSpot have their snippet in index.html which
@@ -159,6 +160,7 @@ function AppWrapper() {
                   <Route path="/darryl" element={<Darryl />} />
                   <Route path="/productresearchbonus" element={<ProductResearchBonus />} />
                   <Route path="/productscorecard" element={<ProductScorecard />} />
+                  <Route path="/ideagenerator" element={<IdeaGenerator />} />
                   <Route path="/productestimator" element={<ProductEstimator />} />
                   <Route path="/migration" element={<Migration />} />
                   <Route path="/termsofservice" element={<TermsOfService />} />
