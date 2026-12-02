@@ -69,7 +69,7 @@ export function IdeaGeneratorResults({
       {tab === 'smartscout' && <SmartScoutTab results={results} q1={saved.q1} />}
 
       <p className="mt-12 text-center text-sm text-gray-500">
-        These results are saved in this browser only.{' '}
+        Your results are saved in this browser.{' '}
         <button onClick={onStartOver} className="underline hover:text-gray-800">Start over with new answers</button>
       </p>
     </div>

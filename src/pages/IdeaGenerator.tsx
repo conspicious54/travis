@@ -18,7 +18,10 @@ import {
    answers autosave to localStorage, the edge function at
    /api/ideagenerator streams Claude's reply back without storing
    anything, and the finished results are kept in localStorage so a
-   refresh or a return visit shows them again.
+   refresh or a return visit shows them again. Once results arrive the
+   page also sends the name, email and generated ideas to
+   ideagenerator-log, so the team has every idea in one place
+   (see ideagenerator-export for the Google Sheet link).
 ──────────────────────────────────────────────────────────────── */
 
 const EMPTY_ANSWERS: Record<QuestionKey, string> = {
@@ -26,7 +29,7 @@ const EMPTY_ANSWERS: Record<QuestionKey, string> = {
 };
 const DRAFT_KEY = 'ideagenerator_draft_v2';
 
-type Draft = { firstName: string; answers: Record<QuestionKey, string> };
+type Draft = { firstName: string; email: string; answers: Record<QuestionKey, string> };
 
 function loadJSON<T>(key: string): T | null {
   try {
@@ -37,9 +40,21 @@ function loadJSON<T>(key: string): T | null {
   }
 }
 
+/** Fire-and-forget: keepalive lets it finish even if they navigate away. */
+function logIdeas(firstName: string, email: string, results: SavedIdeaResults['results']) {
+  try {
+    fetch('/.netlify/functions/ideagenerator-log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ first_name: firstName, email: email.trim(), results }),
+      keepalive: true,
+    }).catch(() => { /* no-op */ });
+  } catch { /* no-op */ }
+}
+
 function loadDraft(): Draft {
   const d = loadJSON<Partial<Draft>>(DRAFT_KEY);
-  return { firstName: d?.firstName ?? '', answers: { ...EMPTY_ANSWERS, ...(d?.answers ?? {}) } };
+  return { firstName: d?.firstName ?? '', email: d?.email ?? '', answers: { ...EMPTY_ANSWERS, ...(d?.answers ?? {}) } };
 }
 
 const inputClass =
@@ -131,6 +146,7 @@ function QuestionnaireForm({ onDone }: { onDone: (s: SavedIdeaResults) => void }
         localStorage.removeItem(DRAFT_KEY);
       } catch { /* no-op */ }
       trackEvent('ideagenerator_results_viewed');
+      logIdeas(firstName, draft.email, results);
       onDone(saved);
     } catch (err) {
       trackEvent('ideagenerator_submit_failed', { reason: String(err) });
@@ -152,6 +168,10 @@ function QuestionnaireForm({ onDone }: { onDone: (s: SavedIdeaResults) => void }
   return (
     <form onSubmit={handleSubmit} className="max-w-3xl mx-auto px-4 pb-20">
       <div className="text-center pt-12 pb-10">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border-2 border-orange-500 text-orange-600 text-xs font-bold uppercase tracking-widest mb-6">
+          <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+          Accelerator student tool
+        </div>
         <h1 className="text-[2rem] sm:text-[2.5rem] md:text-[3rem] tracking-tight leading-tight text-gray-900">
           Before Product Research, <span className="font-bold">Let’s Learn About You</span>
         </h1>
@@ -171,24 +191,45 @@ function QuestionnaireForm({ onDone }: { onDone: (s: SavedIdeaResults) => void }
       <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border border-gray-200 rounded-xl px-4 py-3 mb-8 shadow-sm">
         <div className="flex items-center justify-between text-sm font-semibold text-gray-700 mb-2">
           <span>{answeredCount} of {QUESTIONS.length} answered</span>
-          <span className="text-gray-400 font-normal">Saved on this device only</span>
+          <span className="text-gray-400 font-normal">Autosaved as you type</span>
         </div>
         <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
           <div className="h-full bg-blue-600 transition-all duration-300" style={{ width: `${progress}%` }} />
         </div>
       </div>
 
-      {/* Name */}
+      {/* Who */}
       <div className="bg-white rounded-2xl border-2 border-gray-100 shadow-sm p-6 mb-6">
-        <label htmlFor="ig-name" className="block text-sm font-semibold text-gray-700 mb-1">Your first name</label>
-        <input
-          id="ig-name"
-          type="text"
-          autoComplete="given-name"
-          value={draft.firstName}
-          onChange={(e) => setDraft((d) => ({ ...d, firstName: e.target.value }))}
-          className={`${inputClass} sm:max-w-sm`}
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="ig-name" className="block text-sm font-semibold text-gray-700 mb-1">First name</label>
+            <input
+              id="ig-name"
+              type="text"
+              required
+              autoComplete="given-name"
+              value={draft.firstName}
+              onChange={(e) => setDraft((d) => ({ ...d, firstName: e.target.value }))}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="ig-email" className="block text-sm font-semibold text-gray-700 mb-1">Accelerator email</label>
+            <input
+              id="ig-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={draft.email}
+              onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))}
+              className={inputClass}
+            />
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-gray-500">
+          Use the email on your Accelerator account. Your coaches see the ideas this generates so they can help you
+          pick a direction.
+        </p>
         {/* Honeypot: hidden from people, filled by bots */}
         <input
           type="text"
