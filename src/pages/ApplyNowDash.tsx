@@ -28,7 +28,14 @@ const TYPEFORM_LIVE_ID = '01KTCQCH9H4QE1QKSR22C0WYJE';
 // Typeform needs real vertical room - too short and the question
 // area, the OK/next button, and the bottom progress bar get
 // crowded or cut off entirely on multi-choice questions.
-const TYPEFORM_HEIGHT_PX = 720;
+// Fixed frame tall enough to fit the LONGEST question in the
+// assessment (multi-option questions on mobile wrap to 2-3 lines
+// each) plus the OK button plus Typeform's bottom chrome. DO NOT
+// clamp this against viewport height — on a short viewport the
+// clamp evaluates to a short frame that crops the submit button
+// and makes the form impossible to complete. Page scroll on short
+// viewports is strictly better than a cropped CTA. Err tall.
+const TYPEFORM_HEIGHT_PX = 960;
 
 const GROUP_PHOTO_URL  = 'https://pub-674a5e7ceb48498e80824c18802d4a94.r2.dev/TravisGroup.jpg';
 const TRAVIS_STAGE_URL = 'https://pub-674a5e7ceb48498e80824c18802d4a94.r2.dev/TravisStage.jpg';
@@ -37,6 +44,7 @@ const LOGOS_IMG_URL    = 'https://pub-674a5e7ceb48498e80824c18802d4a94.r2.dev/Lo
 
 export function ApplyNowDash() {
   const formRef = useRef<HTMLDivElement>(null);
+  const typeformRef = useRef<HTMLDivElement>(null);
   const typeformStartedFiredRef = useRef(false);
   const typeformCompletedFiredRef = useRef(false);
 
@@ -218,6 +226,91 @@ export function ApplyNowDash() {
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
+  /* Mobile: when the visitor first engages with the Typeform, scroll so
+     the form is vertically centered in the visible viewport. The form
+     lives in a cross-origin iframe, so "engaged" = either
+       - a tap moves focus into the iframe (window blur with the iframe
+         as document.activeElement), or
+       - Typeform reports a screen change (fallback).
+     We center the IFRAME, not the 960px container: Typeform sizes the
+     iframe to its content (~300px welcome screen, ~600px questions) and
+     it sits at the top of the container. Leaving the welcome screen
+     resizes it, so after engagement we wait for Typeform's
+     form-height-changed message (or 600ms, whichever is first) and then
+     scroll once. If the form is taller than the visible viewport (e.g.
+     keyboard open) we align its top instead so the question isn't cut
+     off. Once per page view, phones only (< md breakpoint). */
+  useEffect(() => {
+    if (!TYPEFORM_LIVE_ID) return;
+    let engaged = false;
+    let scrolled = false;
+    let trigger: 'tap' | 'screen_change' = 'tap';
+    let timer: number | undefined;
+    const isMobile = () => window.matchMedia('(max-width: 767px)').matches;
+
+    const centerNow = () => {
+      if (scrolled) return;
+      scrolled = true;
+      const container = typeformRef.current;
+      if (!container) return;
+      const el = container.querySelector('iframe') ?? container;
+      const rect = el.getBoundingClientRect();
+      const viewH = window.visualViewport?.height ?? window.innerHeight;
+      const target = rect.height > viewH - 24
+        ? window.scrollY + rect.top - 12
+        : window.scrollY + rect.top + rect.height / 2 - viewH / 2;
+      const top = Math.max(0, Math.round(target));
+      if (Math.abs(top - window.scrollY) < 24) return; // already in place
+      window.scrollTo({ top, behavior: 'smooth' });
+      trackEvent('applynow_typeform_autocentered', { trigger });
+    };
+
+    const schedule = (ms: number) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(centerNow, ms);
+    };
+
+    const engage = (t: 'tap' | 'screen_change') => {
+      if (engaged || !isMobile() || !typeformRef.current) return;
+      engaged = true;
+      trigger = t;
+      schedule(600); // fallback if no resize message arrives
+    };
+
+    const onBlur = () => {
+      // activeElement updates after blur fires; check on the next tick.
+      window.setTimeout(() => {
+        const active = document.activeElement;
+        if (active instanceof HTMLIFrameElement && typeformRef.current?.contains(active)) {
+          engage('tap');
+        }
+      }, 0);
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (!(event.origin || '').includes('typeform.com')) return;
+      const d = event.data;
+      let typeStr = '';
+      if (typeof d === 'string') typeStr = d;
+      else if (d && typeof d === 'object') {
+        const o = d as Record<string, unknown>;
+        typeStr = [o.type, o.eventType, o.eventName].filter((v) => typeof v === 'string').join(' ');
+      }
+      typeStr = typeStr.toLowerCase();
+      if (typeStr.includes('screen-changed') || typeStr.includes('screen_change')) engage('screen_change');
+      // Iframe just resized after engagement: center against the new size.
+      if (engaged && !scrolled && typeStr.includes('height-changed')) schedule(120);
+    };
+
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('message', onMessage);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('message', onMessage);
+    };
+  }, []);
+
   const scrollToForm = () => {
     trackEvent('applynow_cta_clicked');
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -312,14 +405,15 @@ export function ApplyNowDash() {
         <div ref={formRef} className="max-w-3xl mx-auto">
           {TYPEFORM_LIVE_ID ? (
             <div
+              ref={typeformRef}
               data-tf-live={TYPEFORM_LIVE_ID}
               data-tf-hidden={hiddenFields}
-              style={{ height: TYPEFORM_HEIGHT_PX }}
+              style={{ height: `${TYPEFORM_HEIGHT_PX}px` }}
               className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
             />
           ) : (
             <div
-              style={{ height: `min(${TYPEFORM_HEIGHT_PX}px, calc(100vh - 120px))` }}
+              style={{ height: `${TYPEFORM_HEIGHT_PX}px` }}
               className="bg-gray-50 rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-center px-6"
             >
               <div className="max-w-sm">

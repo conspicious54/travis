@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle, Sparkles } from 'lucide-react';
 import { identifyUser, trackBookingPageViewed, trackBookingCompleted, trackEvent } from '../lib/posthog';
 import { syncContactTimezone } from '../lib/syncTimezone';
@@ -98,6 +98,18 @@ function getOncehubPrefill(): { name?: string; email?: string; phone?: string } 
 
 export function WebinarBookCall() {
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Mobile: calendar opens as a full-screen lightbox from a button
+  // on the card (same pattern as /book and /bookacall). The inline
+  // embed is desktop-only — on phones the stacked calendar + time
+  // list is too tall for a reasonable container and the
+  // embed-internal scroll was easy to miss.
+  const modalContainerRef = useRef<HTMLDivElement>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const openModal = () => {
+    trackEvent('booking_mobile_lightbox_opened', { booking_type: 'webinar_setter' });
+    setModalOpen(true);
+  };
 
   useEffect(() => {
     persistTypeformAnswers();
@@ -287,6 +299,59 @@ export function WebinarBookCall() {
     };
   }, []);
 
+  // Mobile-only: when the lightbox opens, inject the OnceHub iframe
+  // into its container. Built by hand (same src pattern the embed
+  // loader uses) because the loader only scans the DOM once on first
+  // page load, so a container added later wouldn't get an iframe.
+  // The iframe is destroyed on close by the conditional render and
+  // re-created on the next open; prefill rides in the query string.
+  // The booking listener above only checks the OnceHub origin, so it
+  // already hears bookings made inside this iframe.
+  useEffect(() => {
+    if (!modalOpen) return;
+    const container = modalContainerRef.current;
+    if (!container) return;
+    if (container.querySelector('iframe')) return;
+
+    const url = new URL(`https://oncehub.com/c/${ONCEHUB_CALENDAR_ID}`);
+    url.searchParams.set('embed_type', 'inline');
+    const parentSearch = new URLSearchParams(window.location.search);
+    parentSearch.forEach((v, k) => {
+      if (!url.searchParams.has(k)) url.searchParams.set(k, v);
+    });
+    const prefill = getOncehubPrefill();
+    if (prefill.name) {
+      url.searchParams.set('name', prefill.name);
+      const parts = prefill.name.split(/\s+/).filter(Boolean);
+      if (parts[0]) url.searchParams.set('first_name', parts[0]);
+      if (parts.length > 1) url.searchParams.set('last_name', parts.slice(1).join(' '));
+    }
+    if (prefill.email) url.searchParams.set('email', prefill.email);
+    if (prefill.phone) {
+      const e164 = prefill.phone.replace(/[\s()-]/g, '');
+      for (const k of ['phone', 'mobile', 'mobile_phone', 'phone_number', 'cellphone']) {
+        url.searchParams.set(k, e164);
+      }
+    }
+
+    const iframe = document.createElement('iframe');
+    iframe.src = url.toString();
+    iframe.setAttribute('width', '100%');
+    iframe.setAttribute('height', '100%');
+    iframe.setAttribute('frameborder', '0');
+    iframe.style.cssText = 'display: block; height: 100%; width: 100%; border: 0';
+    container.appendChild(iframe);
+  }, [modalOpen]);
+
+  // Lock body scroll while the lightbox is open so touch drags inside
+  // the calendar don't scroll the page behind it.
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [modalOpen]);
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-orange-50/40 via-white to-white">
       {/* Step bar */}
@@ -332,15 +397,33 @@ export function WebinarBookCall() {
         <div className="relative">
           <div className="absolute -inset-2 bg-gradient-to-r from-orange-400/20 via-amber-400/20 to-orange-400/20 rounded-3xl blur-xl" />
           <div className="relative bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
-            <div className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-orange-50 to-amber-50 border-b border-orange-100">
+            <div className="hidden md:flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-orange-50 to-amber-50 border-b border-orange-100">
               <Sparkles className="w-4 h-4 text-orange-600" />
               <p className="text-xs md:text-sm font-bold text-gray-900">Pick a time below - spots fill up fast</p>
             </div>
+            {/* Desktop keeps the inline OnceHub embed. */}
             <div
               ref={containerRef}
               data-oh-booking-calendar-id={ONCEHUB_CALENDAR_ID}
               style={{ minWidth: 320, height: 700 }}
+              className="hidden md:block"
             />
+
+            {/* Mobile: single button that opens the calendar as a
+                full-screen lightbox. */}
+            <div className="md:hidden px-6 pt-8 pb-7 text-center">
+              <div className="inline-flex items-center gap-2 mb-5">
+                <Sparkles className="w-4 h-4 text-orange-600" />
+                <p className="text-sm font-bold text-gray-900">Spots fill up fast!</p>
+              </div>
+              <button
+                type="button"
+                onClick={openModal}
+                className="w-full py-5 bg-orange-600 hover:bg-orange-700 active:bg-orange-800 text-white font-black text-lg rounded-xl shadow-lg transition-colors"
+              >
+                Pick Your Time →
+              </button>
+            </div>
           </div>
         </div>
 
@@ -351,6 +434,29 @@ export function WebinarBookCall() {
           </p>
         </div>
       </div>
+      {/* Mobile-only lightbox hosting the OnceHub calendar iframe
+          (injected by the useEffect above). */}
+      {modalOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-50 bg-white flex flex-col"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pick your time"
+        >
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-white shrink-0">
+            <span className="text-sm font-bold text-gray-900">Pick your time</span>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-gray-900 text-3xl leading-none"
+              aria-label="Close"
+            >
+              ×
+            </button>
+          </div>
+          <div ref={modalContainerRef} className="flex-1 w-full min-h-0" />
+        </div>
+      )}
       <LegalDisclaimer />
     </div>
   );
