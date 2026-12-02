@@ -1,4 +1,4 @@
-import { getStore } from '@netlify/blobs';
+import { connectLambda, getStore } from '@netlify/blobs';
 import type { IdeaResults, IdeaStatus, QuestionKey } from '../../src/lib/ideagenerator';
 
 /* ───── Idea Generator — Netlify Blobs store ─────────────────────
@@ -20,6 +20,15 @@ export interface IdeaRecord {
   results: IdeaResults | null;
   error?: string;
   generated_at?: string;
+}
+
+/** Lambda-style handlers (export const handler) must hand their event
+ *  to Netlify Blobs before getStore() works; without it every read
+ *  and write throws MissingBlobsEnvironmentError. Call first thing. */
+export function connectBlobs(event: { blobs?: string; headers: Record<string, string | undefined> }) {
+  if (event.blobs) {
+    connectLambda(event as unknown as Parameters<typeof connectLambda>[0]);
+  }
 }
 
 const store = () => getStore('ideagenerator-responses');

@@ -1,5 +1,5 @@
 import type { Handler, HandlerEvent } from '@netlify/functions';
-import { getRecord } from '../lib/ideagenerator-store';
+import { connectBlobs, getRecord } from '../lib/ideagenerator-store';
 import type { IdeaResultsResponse } from '../../src/lib/ideagenerator';
 
 /* ───── /.netlify/functions/ideagenerator-get?id=<id> ────────────
@@ -11,6 +11,7 @@ import type { IdeaResultsResponse } from '../../src/lib/ideagenerator';
 const HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 
 export const handler: Handler = async (event: HandlerEvent) => {
+  connectBlobs(event);
   if (event.httpMethod !== 'GET') return { statusCode: 405, headers: HEADERS, body: '{}' };
 
   const record = await getRecord(event.queryStringParameters?.id || '');

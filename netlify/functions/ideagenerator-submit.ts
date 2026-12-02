@@ -1,6 +1,6 @@
 import type { Handler, HandlerEvent } from '@netlify/functions';
 import { randomBytes } from 'node:crypto';
-import { saveRecord, type IdeaRecord } from '../lib/ideagenerator-store';
+import { connectBlobs, saveRecord, type IdeaRecord } from '../lib/ideagenerator-store';
 import { QUESTION_KEYS, type QuestionKey } from '../../src/lib/ideagenerator';
 
 /* ───── /.netlify/functions/ideagenerator-submit ─────────────────
@@ -46,6 +46,7 @@ const clean = (v: unknown, max = 500) =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
 
 export const handler: Handler = async (event: HandlerEvent) => {
+  connectBlobs(event);
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };
   if (event.httpMethod !== 'POST') return json(405, { error: 'method_not_allowed' });
 

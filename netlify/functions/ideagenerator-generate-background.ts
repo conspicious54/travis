@@ -1,6 +1,6 @@
 import type { Handler, HandlerEvent } from '@netlify/functions';
 import Anthropic from '@anthropic-ai/sdk';
-import { getRecord, saveRecord } from '../lib/ideagenerator-store';
+import { connectBlobs, getRecord, saveRecord } from '../lib/ideagenerator-store';
 import { LENSES, QUESTIONS, type IdeaResults } from '../../src/lib/ideagenerator';
 
 /* ───── /.netlify/functions/ideagenerator-generate-background ────
@@ -78,6 +78,7 @@ const RESULTS_SCHEMA = obj({
 });
 
 export const handler: Handler = async (event: HandlerEvent) => {
+  connectBlobs(event);
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: '' };
 
   let id = '';
