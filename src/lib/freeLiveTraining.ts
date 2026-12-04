@@ -25,7 +25,7 @@ export const WEBINAR_DURATION_MIN = 60;
    is PST.
 ──────────────────────────────────────────────────────────────────── */
 export const WEBINAR_SCHEDULE: readonly string[] = [
-  '2026-12-03T15:00:00-08:00', // Thursday, Dec 3 2026, 3:00 PM PT
+  '2026-12-06T15:00:00-08:00', // Sunday, Dec 6 2026, 3:00 PM PT
 ];
 
 export function getNextWebinarStartIso(): string {
@@ -43,7 +43,7 @@ export const WEBINAR_START_ISO = getNextWebinarStartIso();
 // encodes them correctly when the URL is embedded in the Google /
 // Outlook calendar deep links, and the ICS LOCATION field renders it
 // as-is (no commas/semicolons/backslashes to escape).
-export const WEBINAR_JOIN_URL = 'https://us06web.zoom.us/w/86493254220?tk=d4TwXKoGiwC3JdArA-58aXWg1RXgpO18RGCG3Da7MhQ.DQkAAAAUI2ZSTBZLd28xYlNpb1NFLXFFZ3JaNjJoanFnAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&uuid=WN_KePtOTtVRVaiACL04diZPQ';
+export const WEBINAR_JOIN_URL = 'https://us06web.zoom.us/webinar/register/WN_2wE_UdS8QMelednTKhuEaQ';
 export const WEBINAR_DESCRIPTION =
   "Travis Marziani's live training: how he picks winning products, the launch playbook he uses, and how to avoid the most common mistakes new sellers make.";
 
