@@ -78,12 +78,45 @@ export function TermsOfService() {
             the third-party loan.
           </P>
 
-          <h3 className="text-lg md:text-xl font-bold text-gray-900 mt-8 mb-3">
-            Passion Product Formula Course
+          <h3 className="text-lg md:text-xl font-bold text-gray-900 mt-8 mb-1">
+            Passion Product Formula Starter Course
           </h3>
+          <P className="font-semibold text-gray-900 !mt-0">
+            Only available to students outside of Europe, the United States, Canada, Australia,
+            New Zealand, and Israel.
+          </P>
+          <div className="rounded-lg border-2 border-orange-500 bg-orange-50 p-4 md:p-5 space-y-3">
+            <P className="font-bold text-gray-900">
+              The Passion Product Formula Starter Course is NOT the Accelerator Program.
+            </P>
+            <P>
+              The Passion Product Formula Starter Course is a separate, standalone product. It is
+              a completely different program from the Passion Product Accelerator Program, with
+              its own purchase and its own refund policy.
+            </P>
+            <UL>
+              <li>
+                Accelerator Program students receive Passion Product Formula course materials as
+                one included part of the Accelerator Program. Those materials are part of the
+                Accelerator Program. They are not a purchase of the Starter Course.
+              </li>
+              <li>
+                If you purchased the Accelerator Program, the Accelerator Program refund policy
+                above is the only refund policy that applies to you, even if your student
+                portal, course library, receipts, emails, or any materials show the name
+                "Passion Product Formula."
+              </li>
+              <li>
+                The 14-day refund below applies only to a standalone purchase of the Starter
+                Course. It does not apply to, extend, or replace the Accelerator Program refund
+                window in any way.
+              </li>
+            </UL>
+          </div>
           <P>
-            Any Client can get a full refund if asked before 14 days have passed since the
-            purchase of the Passion Product Formula. Do this by sending an email to{' '}
+            Any Client who purchased the Passion Product Formula Starter Course as a standalone
+            product can get a full refund if asked before 14 days have passed since the purchase
+            of the Starter Course. Do this by sending an email to{' '}
             <a href="mailto:travis@passionproduct.com" className="text-orange-600 underline">
               travis@passionproduct.com
             </a>
