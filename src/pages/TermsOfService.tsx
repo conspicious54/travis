@@ -101,10 +101,11 @@ export function TermsOfService() {
                 Accelerator Program. They are not a purchase of the Starter Course.
               </li>
               <li>
-                If you purchased the Accelerator Program, the Accelerator Program refund policy
-                above is the only refund policy that applies to you, even if your student
-                portal, course library, receipts, emails, or any materials show the name
-                "Passion Product Formula."
+                If you purchased the Accelerator Program, only the Accelerator Program refund
+                terms apply to you (the 48-hour window above and, where eligible, the Passion
+                Product 365 Guarantee). The Starter Course refund does not apply to you, even if
+                your student portal, course library, receipts, emails, or any materials show the
+                name "Passion Product Formula."
               </li>
               <li>
                 The 14-day refund below applies only to a standalone purchase of the Starter
