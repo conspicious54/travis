@@ -1,14 +1,15 @@
 /* ───── regional phone detection ──────────────────────────────────
    Shared between /trainingnew/setter and /trainingnew/closer so both
-   pages text-to-confirm to the right number.
+   pages text-to-confirm to the right number. These are the FALLBACK
+   lines (used when a booking's rep isn't mapped): Caeden's US/UK/AU.
 ──────────────────────────────────────────────────────────────────── */
 
 export type Region = 'us' | 'eu' | 'aunz';
 
 export const PHONE_NUMBERS: Record<Region, { display: string; raw: string; label: string }> = {
-  us:   { display: '(405) 347-4762',   raw: '+14053474762',  label: 'US / Canada' },
-  eu:   { display: '+44 7723 573445',  raw: '+447723573445', label: 'Europe / UK' },
-  aunz: { display: '+61 485 041 884',  raw: '+61485041884',  label: 'Australia / NZ' },
+  us:   { display: '(762) 701-6062',   raw: '+17627016062',  label: 'US / Canada' },
+  eu:   { display: '+44 7463 587844',  raw: '+447463587844', label: 'Europe / UK' },
+  aunz: { display: '+61 468 080 264',  raw: '+61468080264',  label: 'Australia / NZ' },
 };
 
 export function detectRegion(): Region {

@@ -192,6 +192,12 @@ export function DmBookCall() {
       const payloadFirst = pickStr('customer_first_name', 'attendee_first_name') || pickNested(['customer', 'first_name']);
       const payloadName  = pickStr('customer_name', 'attendee_name')              || pickNested(['customer', 'name']);
       const payloadPhone = pickStr('customer_phone', 'attendee_phone', 'phone')   || pickNested(['customer', 'phone']);
+      // Setter who owns the booking, forwarded so /trainingnew/setter
+      // routes the confirmation text to their line (same as /bookacall).
+      const ownerName =
+        pickStr('host_name', 'owner_name', 'organizer_name', 'organizer') ||
+        pickNested(['host', 'name']) ||
+        pickNested(['owner', 'name']);
 
       let splitFirst = '';
       if (payloadName && !payloadFirst) {
@@ -214,6 +220,7 @@ export function DmBookCall() {
       const redirectParams = new URLSearchParams();
       if (finalFirst) redirectParams.set('first_name', finalFirst);
       if (finalEmail) redirectParams.set('email',     finalEmail);
+      if (ownerName)  redirectParams.set('owner',     ownerName);
       if (leadScoreRaw) redirectParams.set('leadscore', leadScoreRaw);
 
       const target = redirectParams.toString()

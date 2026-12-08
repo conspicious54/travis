@@ -693,12 +693,12 @@ function CloserConfirmationBanner({ meeting, firstName, compact = false, travisH
 
   // Resolve the booked coach's first name so the confirmation text opens
   // with "Hi Coach <Name>" - lets the coach auto-identify who's texting.
-  // Falls back to Ibrahim when HubSpot hasn't returned an owner or the
+  // Falls back to Caeden (the default line) when HubSpot hasn't returned an owner or the
   // owner is still the generic "Passion Product Team" placeholder.
   const coachFirstName = (() => {
     const organizer = meeting?.organizer?.trim();
-    if (!organizer || organizer === 'Passion Product Team') return 'Ibrahim';
-    return organizer.split(/\s+/)[0] || 'Ibrahim';
+    if (!organizer || organizer === 'Passion Product Team') return 'Caeden';
+    return organizer.split(/\s+/)[0] || 'Caeden';
   })();
 
   const confirmationBody = (() => {
@@ -1017,8 +1017,8 @@ export function ScalersConfirmation() {
 
   const popupCoach = (() => {
     const organizer = meeting?.organizer?.trim();
-    if (!organizer || organizer === 'Passion Product Team') return 'Ibrahim';
-    return organizer.split(/\s+/)[0] || 'Ibrahim';
+    if (!organizer || organizer === 'Passion Product Team') return 'Caeden';
+    return organizer.split(/\s+/)[0] || 'Caeden';
   })();
   const popupPhone = getCloserPhone(meeting?.organizer, popupRegion);
   const popupFullName = [

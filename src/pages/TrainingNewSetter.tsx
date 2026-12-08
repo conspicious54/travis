@@ -53,9 +53,9 @@ import { getCoachByOwnerName } from '../lib/coaches';
 type Region = 'us' | 'eu' | 'aunz';
 
 const PHONE_NUMBERS: Record<Region, { display: string; raw: string; label: string }> = {
-  us:   { display: '(405) 347-4762',    raw: '+14053474762',  label: 'USA / Canada' },
-  eu:   { display: '+44 7723 573445',   raw: '+447723573445', label: 'UK / Europe' },
-  aunz: { display: '+61 485 041 884',   raw: '+61485041884',  label: 'Australia / NZ' },
+  us:   { display: '(762) 701-6062',    raw: '+17627016062',  label: 'USA / Canada' },
+  eu:   { display: '+44 7463 587844',   raw: '+447463587844', label: 'UK / Europe' },
+  aunz: { display: '+61 468 080 264',   raw: '+61468080264',  label: 'Australia / NZ' },
 };
 
 function detectRegion(): Region {
@@ -214,7 +214,7 @@ function SetterConfirmationBanner({
   // owner isn't mapped or has no entry for this region.
   const phone = getSetterPhone(ownerName, region);
   const resolvedSetter = getCoachByOwnerName(ownerName);
-  const coachFirstName = resolvedSetter?.firstName || 'Coach';
+  const coachFirstName = resolvedSetter?.firstName || 'Caeden';
   const isMobile = platform === 'ios' || platform === 'android';
 
   usePhoneCopyTracking(phone.display, 'setter', region);
@@ -515,7 +515,7 @@ export function TrainingNewSetter() {
     });
   }, []);
 
-  const popupCoach = resolvedSetter?.firstName || 'Coach';
+  const popupCoach = resolvedSetter?.firstName || 'Caeden';
   const popupPhoneRaw = getSetterPhone(ownerName, popupRegion).raw;
   const popupSmsBody = encodeURIComponent(
     `Hi Coach ${popupCoach}, YES, confirming my call${p?.firstName ? ` - ${p.firstName}` : ''}`

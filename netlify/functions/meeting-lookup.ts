@@ -121,13 +121,26 @@ async function resolveFromOncehubDeal(
     meetingProps = await fetchMeetingById(nextMeetingId, token, trace);
   }
 
+  // Who actually runs the call. The deal owner is NOT reliable here: the
+  // booking workflow assigns webinar deals to one closer (e.g. Temi)
+  // even when OnceHub routed the meeting to another (e.g. Finn), which
+  // sent "Hi Coach Temi" texts to the wrong line. OnceHub titles the
+  // linked meeting "<Host Name> / <Guest> - ...", so that host name
+  // wins, then the meeting's owner, and only then the deal owner.
+  const meetingTitleForHost = String(
+    meetingProps.hs_meeting_title || dp.hs_next_meeting_name || ''
+  );
+  const titleHostMatch = meetingTitleForHost.match(/^\s*([^/]+?)\s+\/\s+/);
+  const titleHost = titleHostMatch ? titleHostMatch[1].trim() : '';
   const ownerId =
-    ((dp.hubspot_owner_id as string | undefined) ||
-      (meetingProps.hubspot_owner_id as string | undefined) ||
+    ((meetingProps.hubspot_owner_id as string | undefined) ||
+      (dp.hubspot_owner_id as string | undefined) ||
       undefined) as string | undefined;
-  const ownerName = ownerId
-    ? await getOwnerName(ownerId, token, trace).catch(() => undefined)
-    : undefined;
+  const ownerName =
+    titleHost ||
+    (ownerId
+      ? await getOwnerName(ownerId, token, trace).catch(() => undefined)
+      : undefined);
 
   const dPick = (...keys: string[]): string | undefined => {
     for (const k of keys) {

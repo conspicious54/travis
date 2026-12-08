@@ -183,6 +183,23 @@ export function WebinarBookCall() {
         }
         return '';
       };
+      const pickNested = (path: string[]): string => {
+        let cur: unknown = payload;
+        for (const seg of path) {
+          if (!cur || typeof cur !== 'object') return '';
+          cur = (cur as Record<string, unknown>)[seg];
+        }
+        return typeof cur === 'string' && cur.trim() ? cur.trim() : '';
+      };
+      // The setter who owns the booking (OnceHub host). Forwarded as
+      // ?owner= so /trainingnew/setter's getSetterPhone routes the
+      // confirmation text to that setter's line - same as /bookacall.
+      // Without it every webinar setter booking fell back to the
+      // generic (405) line and "Hi Coach Coach".
+      const ownerName =
+        pickStr('host_name', 'owner_name', 'organizer_name', 'organizer') ||
+        pickNested(['host', 'name']) ||
+        pickNested(['owner', 'name']);
       const payloadEmail = pickStr('customer_email', 'attendee_email', 'guest_email');
       const payloadFirst = pickStr('customer_first_name', 'attendee_first_name');
       const payloadLast  = pickStr('customer_last_name', 'attendee_last_name');
@@ -216,6 +233,7 @@ export function WebinarBookCall() {
       if (finalFirst) redirectParams.set('first_name', finalFirst);
       if (finalLast)  redirectParams.set('last_name',  finalLast);
       if (finalPhone) redirectParams.set('phone',     finalPhone);
+      if (ownerName)  redirectParams.set('owner',     ownerName);
       redirectParams.set('source', 'webinar');
 
       const target = `${REDIRECT_TO}?${redirectParams.toString()}`;

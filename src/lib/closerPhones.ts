@@ -68,6 +68,15 @@ const CLOSER_PHONES: Record<string, CloserPhoneMap> = {
     eu:   { display: '+44 7886 082565',  raw: '+447886082565', label: 'Finn - UK' },
     aunz: { display: '+61 468 014 516',  raw: '+61468014516',  label: 'Finn - AU' },
   },
+  // Temi runs closer Zoom calls (webinar /webinar/book and /book) as
+  // well as setter calls, so she needs a closer entry too - without it
+  // her bookings fell back to the generic (405) team line. Same lines
+  // as her setter entry in setterPhones.ts.
+  'temi fatusin': {
+    us:   { display: '(509) 740-0380',   raw: '+15097400380',  label: 'Temi - US' },
+    eu:   { display: '+44 7361 590144',  raw: '+447361590144', label: 'Temi - UK' },
+    aunz: { display: '+61 485 038 611',  raw: '+61485038611',  label: 'Temi - AU' },
+  },
   // Adam + Kamil have US lines only for now. No eu/aunz entries so
   // UK and AU visitors fall through to the generic team line in
   // PHONE_NUMBERS — safer than borrowing someone else's personal
