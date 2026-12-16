@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { CheckCircle2, ArrowDown } from 'lucide-react';
-import { trackEvent } from '../lib/posthog';
+import { CheckCircle2 } from 'lucide-react';
+import { trackEvent, getDistinctId } from '../lib/posthog';
 import { persistUtmsFromUrl } from '../lib/syncUtm';
 import { LegalDisclaimer } from '../components/LegalDisclaimer';
 
@@ -47,6 +47,75 @@ declare global {
   }
 }
 
+// Send an event right away (not in the next batch). Used just before the
+// page navigates away, where a batched event could be lost.
+function trackNow(event: string, props: Record<string, unknown>) {
+  try {
+    (window as unknown as { posthog?: { capture: (e: string, p: object, o: object) => void } })
+      .posthog?.capture(event, props, { send_instantly: true, transport: 'sendBeacon' });
+  } catch { /* tracking must never break checkout */ }
+}
+
+// The Whop form, the VSL and the testimonial videos are iframes, so clicks
+// inside them never reach the page. When one gets focus the window blurs:
+// that marks the first click into each one.
+function watchIframeFocus(onFirst: (frame: HTMLIFrameElement) => void): () => void {
+  const seen = new Set<HTMLIFrameElement>();
+  const onBlur = () => {
+    setTimeout(() => {
+      const el = document.activeElement;
+      if (el instanceof HTMLIFrameElement && !seen.has(el)) {
+        seen.add(el);
+        onFirst(el);
+      }
+    }, 0);
+  };
+  window.addEventListener('blur', onBlur);
+  return () => window.removeEventListener('blur', onBlur);
+}
+
+// Wistia player API: play and how far people watch (25/50/75/100%).
+type WistiaVideo = {
+  bind: (ev: string, cb: (...a: number[]) => void) => void;
+  duration: () => number;
+};
+function trackWistia(mediaId: string) {
+  const w = window as unknown as { _wq?: unknown[] };
+  w._wq = w._wq || [];
+  const marks = [25, 50, 75, 100];
+  const hit = new Set<number>();
+  let played = false;
+  w._wq.push({
+    id: mediaId,
+    onReady: (video: WistiaVideo) => {
+      video.bind('play', () => {
+        if (played) return;
+        played = true;
+        trackEvent('fasttrack_video_played', { video_seconds: Math.round(video.duration()) });
+      });
+      video.bind('percentwatchedchanged', (percent: number) => {
+        for (const m of marks) {
+          if (percent * 100 >= m && !hit.has(m)) {
+            hit.add(m);
+            trackEvent('fasttrack_video_progress', { percent: m });
+          }
+        }
+      });
+    },
+  });
+  if (!document.querySelector('script[data-wistia-api]')) {
+    const s = document.createElement('script');
+    s.src = 'https://fast.wistia.net/assets/external/E-v1.js';
+    s.async = true;
+    s.setAttribute('data-wistia-api', '');
+    document.head.appendChild(s);
+  }
+}
+
+function scrollToCheckout() {
+  document.getElementById('checkout-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function WistiaEmbed({ mediaId }: { mediaId: string }) {
   return (
     <div className="relative w-full overflow-hidden rounded-xl bg-slate-900 shadow-2xl" style={{ paddingTop: '56.25%' }}>
@@ -55,7 +124,8 @@ function WistiaEmbed({ mediaId }: { mediaId: string }) {
         title="Fast Track overview"
         allow="autoplay; fullscreen"
         allowFullScreen
-        className="absolute inset-0 w-full h-full border-0"
+        className="wistia_embed absolute inset-0 w-full h-full border-0"
+        name="wistia_embed"
       />
     </div>
   );
@@ -97,6 +167,11 @@ function initWhopCheckout(
   })();
 
   const RETURN_DONE = RETURN.status === 'succeeded';
+  if (RETURN.payment && RETURN.status) {
+    trackNow(RETURN_DONE ? 'fasttrack_payment_succeeded' : 'fasttrack_payment_failed', {
+      payment_id: RETURN.payment, status: RETURN.status, via: 'redirect_return',
+    });
+  }
   if (RETURN_DONE && AFTER_PURCHASE) {
     const next = new URL(AFTER_PURCHASE);
     if (RETURN.payment) {
@@ -123,7 +198,13 @@ function initWhopCheckout(
   const handle = window.WhopElements().checkout.create({
     plan: WHOP_PLAN,
     ...(RETURN.url ? { returnUrl: RETURN.url } : {}),
-    metadata: { source: 'fast_track_landing' },
+    // The PostHog id on the Whop payment joins each purchase to the visitor's path.
+    metadata: (() => {
+      const m: Record<string, string> = { source: 'fast_track_landing' };
+      const id = getDistinctId();
+      if (id) m.ph_distinct_id = id;
+      return m;
+    })(),
     appearance: {
       theme: { appearance: 'light' },
       classes: {
@@ -143,6 +224,7 @@ function initWhopCheckout(
     },
   });
   handle.create('checkout').mount('#checkout');
+  trackEvent('fasttrack_form_loaded', {});
   return 'mounted';
 }
 
@@ -150,7 +232,13 @@ export function FastTrackCheckout() {
   useEffect(() => {
     document.title = 'Fast Track — Use Amazon to Make Your First $1,000';
     persistUtmsFromUrl();
-    trackEvent('fasttrack_checkout_viewed', {});
+    trackEvent('fasttrack_checkout_viewed', {
+      // Saved on the person: they've seen the $97 price (for keeping
+      // low-price viewers away from high-ticket sales calls later).
+      $set: { seen_low_price_offer: true },
+      $set_once: { first_low_price_offer: 'fast_track_97', first_low_price_offer_at: new Date().toISOString() },
+    });
+    trackWistia(WISTIA_MEDIA_ID);
 
     const returnBox = document.getElementById('whop-return');
     if (!returnBox) return;
@@ -172,6 +260,12 @@ export function FastTrackCheckout() {
     s.addEventListener('load', () => initWhopCheckout(returnBox), { once: true });
     document.head.appendChild(s);
   }, []);
+
+  useEffect(() => watchIframeFocus((frame) => {
+    if (frame.closest('#checkout')) trackEvent('fasttrack_form_engaged', {});
+    else if (frame.src.includes('youtube.com')) trackEvent('fasttrack_testimonial_clicked', { video: frame.title });
+    else if (frame.src.includes('wistia')) trackEvent('fasttrack_video_clicked', {});
+  }), []);
 
   const includedModules = [
     { title: 'Mastering Your Mindset',           body: 'Business and mindset foundations for the Amazon marketplace.' },
@@ -211,10 +305,36 @@ export function FastTrackCheckout() {
           <WistiaEmbed mediaId={WISTIA_MEDIA_ID} />
         </div>
 
-        {/* Two-column body */}
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 md:gap-8">
+        {/* Two-column body. DOM order puts proof first so on mobile it sits
+            above the payment form; on desktop the grid places it top-right,
+            beside the form. */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 md:gap-8 lg:items-start">
+          {/* Proof: student testimonials, moved up from the bottom of the page */}
+          <div className="lg:col-span-3 lg:col-start-3 lg:row-start-1">
+            <p className="text-center text-base md:text-lg font-black text-gray-900 mb-1">
+              Why starting Amazon sellers chose us
+            </p>
+            <p className="text-center text-gray-600 italic text-xs md:text-sm mb-3">
+              Just a handful of the hundreds of success stories created through the Passion Product blueprint.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {['9GSDrJRv2CE', 'Vw9OrGVTGoI'].map((ytId) => (
+                <div key={ytId} className="relative overflow-hidden rounded-lg bg-slate-900 shadow-md" style={{ paddingTop: '56.25%' }}>
+                  <iframe
+                    src={`https://www.youtube.com/embed/${ytId}`}
+                    title={`Student testimonial ${ytId}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    loading="lazy"
+                    className="absolute inset-0 w-full h-full border-0"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* LEFT: Whop embedded checkout */}
-          <div className="lg:col-span-2">
+          <div id="checkout-panel" className="lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:row-span-2 scroll-mt-4">
             <div className="bg-gray-50 border border-gray-200 rounded-2xl p-6 md:p-7 shadow-sm">
               <p className="text-center text-red-600 font-black italic text-lg md:text-xl mb-1">
                 LIMITED TIME OFFER
@@ -244,7 +364,7 @@ export function FastTrackCheckout() {
           </div>
 
           {/* RIGHT: Enrollment + bonus stack */}
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-3 lg:col-start-3 lg:row-start-2">
             <p className="text-center text-base md:text-lg font-bold text-gray-900 mb-2">
               Enroll today and get INSTANT access to...
             </p>
@@ -270,7 +390,12 @@ export function FastTrackCheckout() {
 
             <div className="space-y-4">
               {bonuses.map((b) => (
-                <div key={b.n} className="border border-gray-200 rounded-xl p-5 bg-white shadow-sm">
+                <button
+                  key={b.n}
+                  type="button"
+                  onClick={() => { trackEvent('fasttrack_bonus_clicked', { bonus: b.title }); scrollToCheckout(); }}
+                  className="block w-full text-left border border-gray-200 rounded-xl p-5 bg-white shadow-sm cursor-pointer transition-all hover:border-emerald-400 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                >
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div>
                       <span className="inline-block bg-red-600 text-white text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-sm mb-2">
@@ -287,7 +412,8 @@ export function FastTrackCheckout() {
                   <p className="text-sm text-gray-700 leading-relaxed">
                     {b.body}
                   </p>
-                </div>
+                  <p className="mt-2 text-xs font-bold text-emerald-600">Included free with your {PRICE_LABEL} access &rarr;</p>
+                </button>
               ))}
             </div>
 
@@ -298,42 +424,17 @@ export function FastTrackCheckout() {
               <p className="text-xl md:text-2xl font-black text-red-600 mt-1">
                 Only {PRICE_LABEL} today
               </p>
+              <button
+                type="button"
+                onClick={() => { trackEvent('fasttrack_cta_clicked', { location: 'under_total' }); scrollToCheckout(); }}
+                className="mt-4 inline-flex items-center justify-center w-full sm:w-auto bg-[#1bb148] hover:bg-[#169a3e] text-white font-black text-base md:text-lg px-8 py-4 rounded-xl shadow-lg shadow-emerald-500/25 transition-all cursor-pointer"
+              >
+                Get Instant Access for {PRICE_LABEL} &rarr;
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Lead-in to testimonial section */}
-        <div className="mt-14 md:mt-16">
-          <a
-            href="#testimonials"
-            onClick={(e) => {
-              e.preventDefault();
-              document.getElementById('testimonials')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
-            className="w-full max-w-3xl mx-auto flex bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white text-base md:text-xl font-black tracking-tight py-4 md:py-5 px-6 rounded-xl shadow-lg shadow-orange-500/25 transition-all hover:shadow-xl items-center justify-center gap-3"
-          >
-            <ArrowDown className="w-5 h-5 flex-shrink-0" />
-            <span>Why starting Amazon sellers chose us...</span>
-          </a>
-
-          <p id="testimonials" className="text-center text-gray-600 italic text-sm md:text-base mt-7 mb-6 max-w-2xl mx-auto">
-            These are just a handful of the hundreds of success stories created through the Passion Product blueprint.
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
-            {['9GSDrJRv2CE', 'Vw9OrGVTGoI'].map((ytId) => (
-              <div key={ytId} className="relative overflow-hidden rounded-xl bg-slate-900 shadow-xl" style={{ paddingTop: '56.25%' }}>
-                <iframe
-                  src={`https://www.youtube.com/embed/${ytId}`}
-                  title={`Student testimonial ${ytId}`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                  className="absolute inset-0 w-full h-full border-0"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
       </main>
 
       <LegalDisclaimer />

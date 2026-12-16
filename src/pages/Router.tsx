@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Rocket, DollarSign } from 'lucide-react';
-import { identifyUser, trackEvent } from '../lib/posthog';
+import { identifyUser, trackEvent, getDistinctId } from '../lib/posthog';
 import { getCleanParam } from '../lib/urlParams';
 import { getCountry, readCachedCountryCode } from '../lib/detectCountry';
 
@@ -72,6 +72,12 @@ function buildRedirectUrl(baseUrl: string, extraParams: Record<string, string>):
   for (const [key, value] of Object.entries(extraParams)) {
     merged.set(key, value);
   }
+  // No email in the URL (e.g. Typeform DQ visits): pass the PostHog id so the
+  // waitlist / Fast Track visit is joined to this same person.
+  if (!merged.get('email') && !merged.get('phid')) {
+    const phid = getDistinctId();
+    if (phid) merged.set('phid', phid);
+  }
   const qs = merged.toString();
   return qs ? baseUrl + '?' + qs : baseUrl;
 }
@@ -84,7 +90,13 @@ async function doRedirect(baseUrl: string, extraParams: Record<string, string>) 
     country: extraParams.country || '',
     has_500: extraParams.has_500 || '',
     destination: baseUrl,
-  });
+    $set: {
+      has_500: extraParams.has_500 || undefined,
+      dq_result: extraParams.result || undefined,
+      dq_country: extraParams.country || undefined,
+    },
+    $set_once: { first_dq_answered_at: new Date().toISOString() },
+  }, { send_instantly: true, transport: 'sendBeacon' });
   // Wait for tracking POST to complete, then redirect
   await fireTracking(extraParams);
   window.location.replace(url);

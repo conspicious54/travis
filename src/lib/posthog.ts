@@ -6,7 +6,7 @@
 declare global {
   interface Window {
     posthog?: {
-      capture: (event: string, properties?: Record<string, any>) => void;
+      capture: (event: string, properties?: Record<string, any>, options?: Record<string, any>) => void;
       identify: (
         distinctId: string,
         properties?: Record<string, any>,
@@ -291,7 +291,13 @@ export function setActiveExperimentsReader(reader: () => string[]): void {
   activeExperimentsReader = reader;
 }
 
-export function trackEvent(event: string, properties?: Record<string, any>) {
+export function trackEvent(
+  event: string,
+  properties?: Record<string, any>,
+  // e.g. { send_instantly: true, transport: 'sendBeacon' } for an event fired
+  // right before the page navigates away, so it isn't lost in the batch.
+  options?: Record<string, any>,
+) {
   const active = activeExperimentsReader ? activeExperimentsReader() : [];
   // Source-video CTA type (cta_archetype + source_video_id) once this
   // tab was matched to a known YouTube video — see src/lib/videoCta.ts.
@@ -301,7 +307,7 @@ export function trackEvent(event: string, properties?: Record<string, any>) {
   const enriched = active.length > 0
     ? { ...base, active_experiments: active }
     : base;
-  ph()?.capture(event, enriched);
+  ph()?.capture(event, enriched, options);
 }
 
 /* ───── pre-built events for our funnel ───────────────────────────── */
