@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle, Sparkles } from 'lucide-react';
 import { identifyUser, setPersonProperties, trackBookingPageViewed, trackEvent } from '../lib/posthog';
+import { useLowPriceBookingGuard } from '../lib/lowPriceGuard';
 import { syncContactTimezone } from '../lib/syncTimezone';
 import { persistUtmsFromUrl, syncContactUtms } from '../lib/syncUtm';
 import { getCleanParam, getCleanIdentity } from '../lib/urlParams';
@@ -89,6 +90,7 @@ function getOncehubPrefill(): { name?: string; email?: string; phone?: string } 
 }
 
 export function Book() {
+  useLowPriceBookingGuard('book');
   const containerRef = useRef<HTMLDivElement>(null);
   // Which OnceHub calendar is currently mounted. Driven by the
   // ?calendar=more URL param rather than in-place state so the

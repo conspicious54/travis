@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle, Sparkles } from 'lucide-react';
 import { identifyUser, trackBookingPageViewed, trackBookingCompleted, trackEvent } from '../lib/posthog';
+import { useLowPriceBookingGuard } from '../lib/lowPriceGuard';
 import { syncContactTimezone } from '../lib/syncTimezone';
 import { persistUtmsFromUrl, syncContactUtms } from '../lib/syncUtm';
 import { getCleanIdentity, getCleanParam } from '../lib/urlParams';
@@ -97,6 +98,7 @@ function getOncehubPrefill(): { name?: string; email?: string; phone?: string } 
 }
 
 export function WebinarBookCall() {
+  useLowPriceBookingGuard('webinar_bookacall');
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Mobile: calendar opens as a full-screen lightbox from a button
