@@ -49,7 +49,12 @@ export function classifyAudience(countryCode: string): Audience {
      Europe    - the whole European list PLUS Israel, Qatar, UAE
                  (grouped there per business routing, not geography)
      Australia - AU, NZ, Japan
-     Other     - everything else, including unknown / empty
+     Other     - every other real country code
+
+   An unknown or empty code returns null: callers then send no region,
+   so the Typeform asks the country question itself. (Before Dec 2026
+   unknown became Other1, and since any region ending in "1" skips the
+   country question, people whose lookup failed were never asked.)
 
    Only this list drives the bucket — adjust here and every page
    that reads region picks it up.
@@ -72,9 +77,9 @@ const AUSTRALIA_REGION = new Set([
   'JP',
 ]);
 
-export function countryToRegion(countryCode: string | null | undefined): Region {
-  if (!countryCode) return 'Other1';
-  const code = countryCode.toUpperCase().trim();
+export function countryToRegion(countryCode: string | null | undefined): Region | null {
+  const code = (countryCode || '').toUpperCase().trim();
+  if (!/^[A-Z]{2}$/.test(code) || code === 'XX') return null;
   if (code === 'US') return 'USA1';
   if (code === 'CA') return 'Canada1';
   if (EUROPE_REGION.has(code)) return 'Europe1';

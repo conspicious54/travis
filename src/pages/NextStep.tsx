@@ -591,7 +591,8 @@ export function NextStep() {
     // incoming country_code into USA/Canada/Europe/Australia/Other
     // (Israel/Qatar/UAE → Europe; Japan/NZ → Australia). Typeform
     // reads region from the URL query directly.
-    out.set('region', countryToRegion(incoming.get('country_code')));
+    const region = countryToRegion(incoming.get('country_code'));
+    if (region) out.set('region', region);
     return out.toString() ? `${PRIMARY_CTA_DESTINATION}?${out.toString()}` : PRIMARY_CTA_DESTINATION;
   }, []);
 

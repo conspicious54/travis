@@ -61,7 +61,8 @@ export function ApplyNowDash() {
     if (!params.get('region')) {
       const cc = params.get('country_code');
       if (cc) {
-        params.set('region', countryToRegion(cc));
+        const region = countryToRegion(cc);
+        if (region) params.set('region', region);
         const q = params.toString();
         history.replaceState(
           null,
