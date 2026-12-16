@@ -229,21 +229,11 @@ export function getCountry(): Promise<CountryInfo> {
 /* ─── Phone number as a backup for the region ──────────────────────
    When the IP lookup gives no country, the phone number's dialling
    code is the next best signal. Only a full international number
-   ("+44…", "+1…") counts. +1 is split by area code: Canada, the
-   non-US Caribbean (non-target), or the US. Anything we can't read
+   ("+44…", "+1…") counts, and +1 is always treated as the US.
+   Anything we can't read
    returns null, so the Typeform asks the country question: never
    default to Other.
 ──────────────────────────────────────────────────────────────────── */
-const CANADA_AREA_CODES = new Set([
-  '204','226','236','249','250','257','263','289','306','343','354','365','367','368','382','387',
-  '403','416','418','428','431','437','438','450','460','468','474','506','514','519','548','579',
-  '581','584','587','600','604','613','639','647','672','683','705','709','742','753','778','780',
-  '782','807','819','825','867','873','879','902','905','942',
-]);
-const NANP_NON_US_AREA_CODES = new Set([
-  '242','246','264','268','284','345','441','473','649','658','664','721','758','767','784',
-  '809','829','849','868','869','876',
-]);
 // Dialling code → ISO country. Longest prefix wins. Shared codes map to
 // the country that decides the region (+44 GB, +7 RU, +39 IT).
 const DIAL_TO_ISO: Record<string, string> = {
@@ -264,13 +254,7 @@ export function regionFromPhone(phone: string | null | undefined): Region | null
   const raw = (phone || '').trim();
   if (!raw.startsWith('+')) return null;
   const digits = raw.replace(/\D/g, '');
-  if (digits.startsWith('1')) {
-    if (digits.length !== 11) return null;
-    const area = digits.slice(1, 4);
-    if (CANADA_AREA_CODES.has(area)) return 'Canada1';
-    if (NANP_NON_US_AREA_CODES.has(area)) return 'Other1';
-    return 'USA1';
-  }
+  if (digits.startsWith('1')) return digits.length === 11 ? 'USA1' : null;
   for (const len of [3, 2, 1]) {
     const iso = DIAL_TO_ISO[digits.slice(0, len)];
     if (iso) return countryToRegion(iso);
