@@ -225,3 +225,61 @@ export function getCountry(): Promise<CountryInfo> {
   })();
   return inflight;
 }
+
+/* ─── Phone number as a backup for the region ──────────────────────
+   When the IP lookup gives no country, the phone number's dialling
+   code is the next best signal. Only a full international number
+   ("+44…", "+1…") counts. +1 is split by area code: Canada, the
+   non-US Caribbean (non-target), or the US. Anything we can't read
+   returns null, so the Typeform asks the country question: never
+   default to Other.
+──────────────────────────────────────────────────────────────────── */
+const CANADA_AREA_CODES = new Set([
+  '204','226','236','249','250','257','263','289','306','343','354','365','367','368','382','387',
+  '403','416','418','428','431','437','438','450','460','468','474','506','514','519','548','579',
+  '581','584','587','600','604','613','639','647','672','683','705','709','742','753','778','780',
+  '782','807','819','825','867','873','879','902','905','942',
+]);
+const NANP_NON_US_AREA_CODES = new Set([
+  '242','246','264','268','284','345','441','473','649','658','664','721','758','767','784',
+  '809','829','849','868','869','876',
+]);
+// Dialling code → ISO country. Longest prefix wins. Shared codes map to
+// the country that decides the region (+44 GB, +7 RU, +39 IT).
+const DIAL_TO_ISO: Record<string, string> = {
+  '44':'GB','353':'IE','61':'AU','64':'NZ','81':'JP','49':'DE','33':'FR','31':'NL','32':'BE',
+  '41':'CH','43':'AT','39':'IT','34':'ES','351':'PT','46':'SE','47':'NO','45':'DK','358':'FI',
+  '354':'IS','352':'LU','356':'MT','357':'CY','30':'GR','48':'PL','420':'CZ','421':'SK','36':'HU',
+  '40':'RO','359':'BG','385':'HR','386':'SI','381':'RS','387':'BA','382':'ME','389':'MK','355':'AL',
+  '383':'XK','370':'LT','371':'LV','372':'EE','373':'MD','375':'BY','380':'UA','7':'RU','376':'AD',
+  '377':'MC','378':'SM','423':'LI','972':'IL','974':'QA','971':'AE',
+  '92':'PK','91':'IN','880':'BD','234':'NG','233':'GH','254':'KE','27':'ZA','20':'EG','212':'MA',
+  '63':'PH','62':'ID','60':'MY','65':'SG','66':'TH','84':'VN','86':'CN','852':'HK','82':'KR',
+  '966':'SA','965':'KW','973':'BH','968':'OM','962':'JO','961':'LB','90':'TR','98':'IR','93':'AF',
+  '94':'LK','977':'NP','52':'MX','55':'BR','54':'AR','56':'CL','57':'CO','51':'PE','58':'VE',
+  '256':'UG','255':'TZ','251':'ET','237':'CM','225':'CI','221':'SN','213':'DZ','216':'TN','218':'LY',
+};
+
+export function regionFromPhone(phone: string | null | undefined): Region | null {
+  const raw = (phone || '').trim();
+  if (!raw.startsWith('+')) return null;
+  const digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('1')) {
+    if (digits.length !== 11) return null;
+    const area = digits.slice(1, 4);
+    if (CANADA_AREA_CODES.has(area)) return 'Canada1';
+    if (NANP_NON_US_AREA_CODES.has(area)) return 'Other1';
+    return 'USA1';
+  }
+  for (const len of [3, 2, 1]) {
+    const iso = DIAL_TO_ISO[digits.slice(0, len)];
+    if (iso) return countryToRegion(iso);
+  }
+  return null;
+}
+
+/** Region for the application form: IP country first, phone second,
+    otherwise null (send no region, so the form asks). */
+export function regionFor(countryCode: string | null | undefined, phone: string | null | undefined): Region | null {
+  return countryToRegion(countryCode) ?? regionFromPhone(phone);
+}

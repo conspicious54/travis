@@ -5,7 +5,7 @@ import { identifyUser, trackEvent, trackConversionApplication } from '../lib/pos
 import { useTabUrgency } from '../lib/useTabUrgency';
 import { getCleanIdentity, getMergedIdentity } from '../lib/urlParams';
 import { persistUtmsFromUrl, readAttribution, syncContactUtms } from '../lib/syncUtm';
-import { countryToRegion } from '../lib/detectCountry';
+import { regionFor } from '../lib/detectCountry';
 import { syncContactTimezone } from '../lib/syncTimezone';
 import { ExitIntentPopup } from '../components/ExitIntentPopup';
 import { LegalDisclaimer } from '../components/LegalDisclaimer';
@@ -63,10 +63,9 @@ export function ApplyNow() {
     regionEnsuredRef.current = true;
     const params = new URLSearchParams(window.location.search);
     if (!params.get('region')) {
-      const cc = params.get('country_code');
-      if (cc) {
-        const region = countryToRegion(cc);
-        if (region) params.set('region', region);
+      const region = regionFor(params.get('country_code'), params.get('phone'));
+      if (region) {
+        params.set('region', region);
         const q = params.toString();
         history.replaceState(
           null,

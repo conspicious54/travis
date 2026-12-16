@@ -4,7 +4,7 @@ import { ArrowDown, CheckCircle2 } from 'lucide-react';
 import { identifyUser, trackEvent, useFeatureFlag } from '../lib/posthog';
 import { getCleanIdentity, getMergedIdentity } from '../lib/urlParams';
 import { persistUtmsFromUrl, readAttribution } from '../lib/syncUtm';
-import { countryToRegion } from '../lib/detectCountry';
+import { regionFor } from '../lib/detectCountry';
 import { loadVideoCta } from '../lib/videoCta';
 import { useTabUrgency } from '../lib/useTabUrgency';
 import { ExitIntentPopup } from '../components/ExitIntentPopup';
@@ -591,7 +591,8 @@ export function NextStep() {
     // incoming country_code into USA/Canada/Europe/Australia/Other
     // (Israel/Qatar/UAE → Europe; Japan/NZ → Australia). Typeform
     // reads region from the URL query directly.
-    const region = countryToRegion(incoming.get('country_code'));
+    // IP country first, the phone's dialling code as a backup.
+    const region = regionFor(incoming.get('country_code'), id.phone);
     if (region) out.set('region', region);
     return out.toString() ? `${PRIMARY_CTA_DESTINATION}?${out.toString()}` : PRIMARY_CTA_DESTINATION;
   }, []);
