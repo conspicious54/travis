@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Rocket, DollarSign } from 'lucide-react';
 import { identifyUser, trackEvent, getDistinctId, savePersonProperties } from '../lib/posthog';
 import { getCleanParam } from '../lib/urlParams';
+import { startRealCountryLookup, realCountry } from '../lib/realCountry';
 import { getCountry, readCachedCountryCode } from '../lib/detectCountry';
 
 type RouterState = 'loading' | 'dq-question' | 'redirecting';
@@ -86,12 +87,13 @@ async function doRedirect(baseUrl: string, extraParams: Record<string, string>) 
   const url = buildRedirectUrl(baseUrl, extraParams);
   // PostHog: capture the routing outcome before we navigate away
   savePersonProperties(
-    { has_500: extraParams.has_500, dq_result: extraParams.result, dq_country: extraParams.country },
+    { has_500: extraParams.has_500, dq_result: extraParams.result, dq_country: extraParams.country, real_country: realCountry() },
     { first_dq_answered_at: new Date().toISOString() },
   );
   trackEvent('router_decision', {
     outcome: extraParams.result || 'unknown',
     country: extraParams.country || '',
+    real_country: realCountry(),
     has_500: extraParams.has_500 || '',
     destination: baseUrl,
   }, { send_instantly: true, transport: 'sendBeacon' });
@@ -241,6 +243,8 @@ export function Router() {
     //   Person into this travisfba.com session, so subsequent identify
     //   calls (e.g. by email later in the funnel) stitch all three.
     const params = new URLSearchParams(window.location.search);
+    // Real country for analytics; country_code may be the "DQ" marker.
+    startRealCountryLookup(params.get('country_code'));
     const incomingEmail = (getCleanParam(params, 'email') || '').toLowerCase();
     const firstName = getCleanParam(params, 'first_name') || getCleanParam(params, 'firstname') || '';
     const lastName = getCleanParam(params, 'last_name') || getCleanParam(params, 'lastname') || '';
