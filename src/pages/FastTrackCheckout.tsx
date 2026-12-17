@@ -35,6 +35,7 @@ declare global {
           plan: string;
           returnUrl?: string;
           metadata?: Record<string, string>;
+          onComplete?: (completion: { result?: string; paymentId?: string }) => void;
           appearance?: {
             theme?: { appearance?: 'light' | 'dark' };
             classes?: Record<string, Record<string, string>>;
@@ -54,6 +55,27 @@ function trackNow(event: string, props: Record<string, unknown>) {
     (window as unknown as { posthog?: { capture: (e: string, p: object, o: object) => void } })
       .posthog?.capture(event, props, { send_instantly: true, transport: 'sendBeacon' });
   } catch { /* tracking must never break checkout */ }
+}
+
+// Mark the PostHog person as a Fast Track buyer. Booking pages let buyers
+// through (see the low-price-viewer flag and lowPriceGuard.ts).
+function markFastTrackBuyer(paymentId: string | null | undefined) {
+  savePersonProperties(
+    { fast_track_purchased: true },
+    { fast_track_purchased_at: new Date().toISOString(), ...(paymentId ? { fast_track_payment_id: paymentId } : {}) },
+  );
+}
+
+// Give PostHog up to ~1.5s to load and send the buyer mark before the page
+// moves on to Whop, so the mark isn't lost with the page.
+function afterTrackingSettles(go: () => void) {
+  const start = Date.now();
+  const tick = () => {
+    const ph = (window as unknown as { posthog?: { __loaded?: boolean } }).posthog;
+    if (ph?.__loaded || Date.now() - start > 1500) setTimeout(go, 400);
+    else setTimeout(tick, 100);
+  };
+  tick();
 }
 
 // The Whop form, the VSL and the testimonial videos are iframes, so clicks
@@ -167,6 +189,7 @@ function initWhopCheckout(
   })();
 
   const RETURN_DONE = RETURN.status === 'succeeded';
+  if (RETURN_DONE) markFastTrackBuyer(RETURN.payment);
   if (RETURN.payment && RETURN.status) {
     trackNow(RETURN_DONE ? 'fasttrack_payment_succeeded' : 'fasttrack_payment_failed', {
       payment_id: RETURN.payment, status: RETURN.status, via: 'redirect_return',
@@ -179,7 +202,7 @@ function initWhopCheckout(
       next.searchParams.set('receipt_id', RETURN.payment);
     }
     next.searchParams.set('status', 'success');
-    location.replace(next.href);
+    afterTrackingSettles(() => location.replace(next.href));
     return 'redirected';
   }
   if (RETURN_DONE) {
@@ -198,6 +221,12 @@ function initWhopCheckout(
   const handle = window.WhopElements().checkout.create({
     plan: WHOP_PLAN,
     ...(RETURN.url ? { returnUrl: RETURN.url } : {}),
+    // Fires once the payment stands, before Whop moves the tab on.
+    onComplete: (completion) => {
+      if (completion?.result !== 'payment') return;
+      markFastTrackBuyer(completion.paymentId);
+      trackNow('fasttrack_payment_succeeded', { payment_id: completion.paymentId || '', via: 'on_complete' });
+    },
     // The PostHog id on the Whop payment joins each purchase to the visitor's path.
     metadata: (() => {
       const m: Record<string, string> = { source: 'fast_track_landing' };
