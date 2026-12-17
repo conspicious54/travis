@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Rocket, DollarSign } from 'lucide-react';
-import { identifyUser, trackEvent, getDistinctId } from '../lib/posthog';
+import { identifyUser, trackEvent, getDistinctId, savePersonProperties } from '../lib/posthog';
 import { getCleanParam } from '../lib/urlParams';
 import { getCountry, readCachedCountryCode } from '../lib/detectCountry';
 
@@ -85,17 +85,15 @@ function buildRedirectUrl(baseUrl: string, extraParams: Record<string, string>):
 async function doRedirect(baseUrl: string, extraParams: Record<string, string>) {
   const url = buildRedirectUrl(baseUrl, extraParams);
   // PostHog: capture the routing outcome before we navigate away
+  savePersonProperties(
+    { has_500: extraParams.has_500, dq_result: extraParams.result, dq_country: extraParams.country },
+    { first_dq_answered_at: new Date().toISOString() },
+  );
   trackEvent('router_decision', {
     outcome: extraParams.result || 'unknown',
     country: extraParams.country || '',
     has_500: extraParams.has_500 || '',
     destination: baseUrl,
-    $set: {
-      has_500: extraParams.has_500 || undefined,
-      dq_result: extraParams.result || undefined,
-      dq_country: extraParams.country || undefined,
-    },
-    $set_once: { first_dq_answered_at: new Date().toISOString() },
   }, { send_instantly: true, transport: 'sendBeacon' });
   // Wait for tracking POST to complete, then redirect
   await fireTracking(extraParams);

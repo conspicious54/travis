@@ -266,6 +266,19 @@ function readPersistedClickIdsForIdentify(): Record<string, string> {
 
 /** Set person properties without re-identifying. Strips placeholder
     values for the same reason as identifyUser above. */
+/* Save properties on the PostHog person. Use this, not $set inside an
+   event's properties: posthog-js fills each event's $set with browser
+   details and our keys are lost (seen Dec 2026). setPersonProperties
+   sends its own $set event, which keeps them. Empty values are skipped. */
+export function savePersonProperties(set: Record<string, any>, setOnce?: Record<string, any>) {
+  const clean = (o?: Record<string, any>) => {
+    const out: Record<string, any> = {};
+    for (const [k, v] of Object.entries(o || {})) if (v !== undefined && v !== null && v !== '') out[k] = v;
+    return out;
+  };
+  ph()?.setPersonProperties(clean(set), clean(setOnce));
+}
+
 export function setPersonProperties(properties: Record<string, any>) {
   const cleaned: Record<string, any> = {};
   for (const [k, v] of Object.entries(properties)) {

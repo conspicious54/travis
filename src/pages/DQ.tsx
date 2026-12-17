@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { DollarSign } from 'lucide-react';
-import { identifyUser, trackEvent, getDistinctId } from '../lib/posthog';
+import { identifyUser, trackEvent, getDistinctId, savePersonProperties } from '../lib/posthog';
 import { getCleanParam } from '../lib/urlParams';
 
 /* ───── /dq - capital question, no geo gate ────────────────────────
@@ -66,18 +66,16 @@ function buildRedirectUrl(baseUrl: string, extraParams: Record<string, string>):
 
 async function doRedirect(baseUrl: string, extraParams: Record<string, string>) {
   const url = buildRedirectUrl(baseUrl, extraParams);
+  savePersonProperties(
+    { has_500: extraParams.has_500, dq_result: extraParams.result, dq_country: extraParams.country },
+    { first_dq_answered_at: new Date().toISOString() },
+  );
   trackEvent('router_decision', {
     outcome: extraParams.result || 'unknown',
     country: extraParams.country || '',
     has_500: extraParams.has_500 || '',
     destination: baseUrl,
     entry: 'dq',
-    $set: {
-      has_500: extraParams.has_500 || undefined,
-      dq_result: extraParams.result || undefined,
-      dq_country: extraParams.country || undefined,
-    },
-    $set_once: { first_dq_answered_at: new Date().toISOString() },
   }, { send_instantly: true, transport: 'sendBeacon' });
   await fireTracking(extraParams);
   window.location.replace(url);

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { trackEvent, getDistinctId } from '../lib/posthog';
+import { trackEvent, getDistinctId, savePersonProperties } from '../lib/posthog';
 import { persistUtmsFromUrl } from '../lib/syncUtm';
 import { LegalDisclaimer } from '../components/LegalDisclaimer';
 
@@ -232,12 +232,13 @@ export function FastTrackCheckout() {
   useEffect(() => {
     document.title = 'Fast Track — Use Amazon to Make Your First $1,000';
     persistUtmsFromUrl();
-    trackEvent('fasttrack_checkout_viewed', {
-      // Saved on the person: they've seen the $97 price (for keeping
-      // low-price viewers away from high-ticket sales calls later).
-      $set: { seen_low_price_offer: true },
-      $set_once: { first_low_price_offer: 'fast_track_97', first_low_price_offer_at: new Date().toISOString() },
-    });
+    trackEvent('fasttrack_checkout_viewed', {});
+    // Saved on the person: they've seen the $97 price (keeps low-price
+    // viewers away from high-ticket sales calls, see lowPriceGuard.ts).
+    savePersonProperties(
+      { seen_low_price_offer: true },
+      { first_low_price_offer: 'fast_track_97', first_low_price_offer_at: new Date().toISOString() },
+    );
     trackWistia(WISTIA_MEDIA_ID);
 
     const returnBox = document.getElementById('whop-return');
