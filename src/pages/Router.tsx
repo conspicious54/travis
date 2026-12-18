@@ -3,6 +3,7 @@ import { Rocket, DollarSign } from 'lucide-react';
 import { identifyUser, trackEvent, getDistinctId, savePersonProperties } from '../lib/posthog';
 import { getCleanParam } from '../lib/urlParams';
 import { startRealCountryLookup, realCountry } from '../lib/realCountry';
+import { tagWaitlistInActiveCampaign } from '../lib/waitlistTag';
 import { getCountry, readCachedCountryCode } from '../lib/detectCountry';
 
 type RouterState = 'loading' | 'dq-question' | 'redirecting';
@@ -97,6 +98,7 @@ async function doRedirect(baseUrl: string, extraParams: Record<string, string>) 
     has_500: extraParams.has_500 || '',
     destination: baseUrl,
   }, { send_instantly: true, transport: 'sendBeacon' });
+  if (extraParams.result === 'formula') tagWaitlistInActiveCampaign();
   // Wait for tracking POST to complete, then redirect
   await fireTracking(extraParams);
   window.location.replace(url);

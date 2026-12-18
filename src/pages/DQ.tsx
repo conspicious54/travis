@@ -3,6 +3,7 @@ import { DollarSign } from 'lucide-react';
 import { identifyUser, trackEvent, getDistinctId, savePersonProperties } from '../lib/posthog';
 import { getCleanParam } from '../lib/urlParams';
 import { startRealCountryLookup, realCountry } from '../lib/realCountry';
+import { tagWaitlistInActiveCampaign } from '../lib/waitlistTag';
 
 /* ───── /dq - capital question, no geo gate ────────────────────────
    Router.tsx clone that skips the country check entirely and lands
@@ -79,6 +80,7 @@ async function doRedirect(baseUrl: string, extraParams: Record<string, string>) 
     destination: baseUrl,
     entry: 'dq',
   }, { send_instantly: true, transport: 'sendBeacon' });
+  if (extraParams.result === 'formula') tagWaitlistInActiveCampaign();
   await fireTracking(extraParams);
   window.location.replace(url);
 }
