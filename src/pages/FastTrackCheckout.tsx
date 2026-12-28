@@ -399,7 +399,7 @@ export function FastTrackCheckout() {
               Enroll today and get INSTANT access to...
             </p>
             <p className="text-center text-sm md:text-base font-bold text-emerald-600 mb-5">
-              NEW 2026 Amazon Course ({TOTAL_VALUE_LABEL} value) now includes:
+              NEW 2027 Amazon Course ({TOTAL_VALUE_LABEL} value) now includes:
             </p>
 
             <ul className="space-y-3 mb-8">

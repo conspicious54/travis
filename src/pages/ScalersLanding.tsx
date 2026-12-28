@@ -446,7 +446,7 @@ export function ScalersLanding() {
             </p>
           ) : null}
           {/* Default headline: lead-in at font-semibold (600), the
-              "$100K on Amazon in 2026" clause at font-black (900) — same
+              "$100K on Amazon in 2027" clause at font-black (900) — same
               Poppins face, same orange, 300-unit weight gap. Weights
               above 700 are now actually loaded (see index.css); before
               this fix anything 800/900 was faux-bolded to look identical

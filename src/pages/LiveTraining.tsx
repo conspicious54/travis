@@ -494,7 +494,7 @@ export function LiveTraining() {
               <CheckCircle className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
               <span>
                 Why the "Amazon is saturated" story is{' '}
-                <span className="font-bold text-gray-900">wrong</span> - and where the real opportunity is in 2026
+                <span className="font-bold text-gray-900">wrong</span> - and where the real opportunity is in 2027
               </span>
             </li>
             <li className="flex items-start gap-3">

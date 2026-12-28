@@ -439,11 +439,11 @@ export function NewForm() {
   // Variant.headline / supporting_copy override these when a UTM
   // campaign matches an active row in campaignVariants.ts.
   const DEFAULT_EYEBROW = 'Last Year, First Time Amazon Sellers Made Over $140 Billion In Sales';
-  const DEFAULT_HEADLINE = 'Learn the Exact Process I Use to Help Sellers Reach $100K on Amazon in 2026';
+  const DEFAULT_HEADLINE = 'Learn the Exact Process I Use to Help Sellers Reach $100K on Amazon in 2027';
   const eyebrowText = variant ? variant.supporting_copy : DEFAULT_EYEBROW;
   const headlineText = (variant?.headline) || DEFAULT_HEADLINE;
   // Source-video type can swap the headline lead-in (dropshipping /
-  // affiliate viewers); the bold "$100K on Amazon in 2026" clause stays.
+  // affiliate viewers); the bold "$100K on Amazon in 2027" clause stays.
   const headlineLead = videoCta.copy?.headline_lead || 'Learn the Exact Process I Use to Help Sellers Reach';
 
   return (
@@ -491,7 +491,7 @@ export function NewForm() {
             </p>
           ) : null}
           {/* Default headline: lead-in at font-semibold (600), the
-              "$100K on Amazon in 2026" clause at font-black (900) — same
+              "$100K on Amazon in 2027" clause at font-black (900) — same
               Poppins face, same orange, 300-unit weight gap. Weights
               above 700 are now actually loaded (see index.css); before
               this fix anything 800/900 was faux-bolded to look identical
@@ -505,7 +505,7 @@ export function NewForm() {
                   {headlineLead}
                 </span>{' '}
                 <span className="font-black">
-                  $100K on Amazon in 2026
+                  $100K on Amazon in 2027
                 </span>
               </>
             ) : (

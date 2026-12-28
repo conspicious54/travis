@@ -132,7 +132,7 @@ No row per video needed.
 Topic types (`dropshipping`, `affiliate`) win over pitch types: those
 viewers came for something else, so they keep the regular buttons and
 instead get a headline lead-in that acknowledges where they came from.
-The bold "$100K on Amazon in 2026" clause after it stays the same.
+The bold "$100K on Amazon in 2027" clause after it stays the same.
 
 ### Files
 

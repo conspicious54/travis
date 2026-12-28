@@ -381,7 +381,7 @@ function Flywheel() {
         <div className="text-center mb-12 md:mb-14">
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-1.5 mb-4">
             <Music className="w-3.5 h-3.5 text-orange-300" />
-            <span className="text-xs font-bold uppercase tracking-wider text-orange-200">What we teach in 2026</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-orange-200">What we teach in 2027</span>
           </div>
           <h2 className={`${DISPLAY} text-4xl md:text-7xl font-black leading-[0.95] tracking-tight mb-4`}>
             The TikTok–Amazon<br /><span className="text-orange-400">Flywheel</span>
@@ -451,7 +451,7 @@ function FAQ() {
       a: "Yes, and most of our students do. The process takes focused work, not endless hours. Once you're live, Amazon handles fulfillment. Students manage existing products in a few hours a week.",
     },
     {
-      q: "Is Amazon still worth it in 2026?",
+      q: "Is Amazon still worth it in 2027?",
       a: "More than ever. Tariffs scared away a wave of generic sellers. Buyers now want products made for them, not for everyone. Niche brands are eating the market. The window is open.",
     },
     {

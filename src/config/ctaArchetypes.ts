@@ -34,7 +34,7 @@ export interface ArchetypeCopy {
   /** Green CTA on /nextstep. Omit = the nextstep-cta-copy-test arm. */
   nextstep_button?: string;
   /** Replaces the headline lead-in on / ("Learn the Exact Process I Use
-      to Help Sellers Reach"). The bold "$100K on Amazon in 2026" clause
+      to Help Sellers Reach"). The bold "$100K on Amazon in 2027" clause
       after it stays. Omit = default lead-in. */
   headline_lead?: string;
 }

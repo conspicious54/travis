@@ -45,7 +45,7 @@ const schedule = [
     label: 'Core Training',
     events: [
       { time: '9:00 AM', title: 'Opening Keynote - The Mindset of 7-Figure Sellers', desc: 'What separates the people who build real businesses from everyone else' },
-      { time: '10:00 AM', title: 'Product Research & Validation in 2026', desc: 'How to find winning niches using AI tools, Helium 10, and real search data' },
+      { time: '10:00 AM', title: 'Product Research & Validation in 2027', desc: 'How to find winning niches using AI tools, Helium 10, and real search data' },
       { time: '11:00 AM', title: 'Manufacturing & Sourcing', desc: 'Finding reliable suppliers, negotiating, and avoiding costly mistakes' },
       { time: '12:00 PM', title: 'Lunch Break' },
       { time: '1:00 PM', title: 'The TikTok → Amazon Flywheel', desc: 'How one TikTok creator can explode your Amazon sales overnight' },
@@ -84,10 +84,10 @@ function Hero() {
       <div className="relative max-w-5xl mx-auto px-4 py-16 md:py-24 text-center">
         <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-blue-300 mb-6">
           <Calendar className="w-3.5 h-3.5" />
-          Fall 2026 - Miami, Florida
+          Fall 2027 - Miami, Florida
         </div>
         <h1 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tight mb-5 leading-[1.1]">
-          Passion Product<br /><span className="text-blue-400">Live 2026</span>
+          Passion Product<br /><span className="text-blue-400">Live 2027</span>
         </h1>
         <p className="text-lg md:text-xl text-gray-300 max-w-2xl mx-auto mb-8">
           A 3-day in-person mastermind for Amazon sellers who want to build real brands, scale faster, and connect with the people actually doing it.
@@ -236,7 +236,7 @@ function Location() {
         <div className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 text-center">
           <MapPin className="w-8 h-8 text-blue-600 mx-auto mb-3" />
           <h3 className="font-bold text-gray-900 text-lg mb-1">Venue TBA</h3>
-          <p className="text-sm text-gray-500 mb-4">Miami, FL - Fall 2026</p>
+          <p className="text-sm text-gray-500 mb-4">Miami, FL - Fall 2027</p>
           <p className="text-sm text-gray-600 max-w-md mx-auto">
             Exact venue and dates will be announced soon. Get your ticket now to lock in the early price - you'll be the first to know when details drop.
           </p>
@@ -354,7 +354,7 @@ function FinalCTA() {
         </a>
         <div className="flex flex-wrap items-center justify-center gap-6 text-gray-500 text-sm mt-8">
           <span className="flex items-center gap-2"><MapPin className="w-4 h-4" /> Miami, FL</span>
-          <span className="flex items-center gap-2"><Calendar className="w-4 h-4" /> Fall 2026</span>
+          <span className="flex items-center gap-2"><Calendar className="w-4 h-4" /> Fall 2027</span>
           <span className="flex items-center gap-2"><Star className="w-4 h-4" /> 7-Day Guarantee</span>
         </div>
       </div>
