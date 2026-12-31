@@ -38,14 +38,14 @@ export function getNextWebinarStartIso(): string {
 }
 
 export const WEBINAR_START_ISO = getNextWebinarStartIso();
-// Zoom webinar registration link. Carries ?tk= (per-registrant token)
-// and ?uuid= (webinar instance) as query params; URLSearchParams
-// encodes them correctly when the URL is embedded in the Google /
-// Outlook calendar deep links, and the ICS LOCATION field renders it
-// as-is (no commas/semicolons/backslashes to escape).
-// Jan 4 2027: short link that forwards to Zoom. The Zoom address
-// itself lives in one place, the /jan4 line in public/_redirects.
-export const WEBINAR_JOIN_URL = 'https://start.travismarziani.com/jan4';
+// Zoom JOIN link for the calendar buttons on /trainingregistered (the
+// event location, and the "Join:" line for Google and Outlook). Use the
+// plain /j/<webinar ID> address, never the /webinar/register/ sign-up
+// form and never a link with ?tk=, which belongs to one registrant.
+// While registration is ON in Zoom, this address still shows the form;
+// switch registration OFF before going live and it opens the room.
+// Texts and emails use the short link instead: /jan4 in public/_redirects.
+export const WEBINAR_JOIN_URL = 'https://us06web.zoom.us/j/89320362097';
 export const WEBINAR_DESCRIPTION =
   "Travis Marziani's live training on what's working on Amazon in 2027: how he picks winning products, the launch playbook he uses, and how to avoid the most common mistakes new sellers make.";
 
