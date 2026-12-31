@@ -5,7 +5,7 @@
 ──────────────────────────────────────────────────────────────────── */
 
 export const WEBINAR_TITLE = 'Turn Any Passion Into A Profitable Amazon Business';
-export const WEBINAR_DURATION_MIN = 180;
+export const WEBINAR_DURATION_MIN = 90;
 
 /* ───── Session schedule ─────────────────────────────────────────
    Upcoming sessions as ISO 8601 strings in whatever timezone is
@@ -47,7 +47,7 @@ export const WEBINAR_START_ISO = getNextWebinarStartIso();
 // itself lives in one place, the /jan4 line in public/_redirects.
 export const WEBINAR_JOIN_URL = 'https://start.travismarziani.com/jan4';
 export const WEBINAR_DESCRIPTION =
-  "Travis Marziani's live training: how he picks winning products, the launch playbook he uses, and how to avoid the most common mistakes new sellers make.";
+  "Travis Marziani's live training on what's working on Amazon in 2027: how he picks winning products, the launch playbook he uses, and how to avoid the most common mistakes new sellers make.";
 
 export const ASSET_PREFIX = '/freelivetraining';
 

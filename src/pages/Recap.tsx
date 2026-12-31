@@ -128,7 +128,7 @@ export function Recap() {
             Watch The <span style={{ color: ORANGE }}>Free Training</span> Recap
           </h1>
           <p className="text-white/85 leading-snug mb-7 md:mb-8 text-base md:text-xl">
-            <span className="block">3 hours with Travis on starting an Amazon business in 2027.</span>
+            <span className="block">The full live training with Travis on what's working on Amazon in 2027.</span>
             <span className="block">Recorded live on {RECAP_DATE}.</span>
           </p>
 

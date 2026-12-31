@@ -217,7 +217,7 @@ export function FreeLiveTraining() {
               className="font-black uppercase tracking-wide leading-tight"
               style={{ color: '#F28000', fontFamily: '"Montserrat", sans-serif', fontSize: 'clamp(18px, 2.8vw, 30px)' }}
             >
-              FREE 3-HOUR LIVE TRAINING
+              FREE 90-MINUTE LIVE TRAINING
             </p>
             <p
               className="font-black uppercase tracking-wide leading-tight mt-1"
@@ -245,7 +245,7 @@ export function FreeLiveTraining() {
             className="text-center font-bold text-white leading-tight mb-2"
             style={{ fontFamily: '"Montserrat", sans-serif', fontSize: 'clamp(13px, 4.1vw, 28px)' }}
           >
-            Make 2027 The Year You Finally Launch
+            Kick Off 2027 With What's Working Now
           </p>
           <h1
             className="text-center font-black tracking-tight leading-[1.08] mb-5"

@@ -326,7 +326,7 @@ export function TrainingRegistered() {
                   {[
                     { title: 'Watch from a laptop, desktop, or tablet for the best experience:', body: "I'll be sharing my screen, walking through specific examples, and dropping resources in the chat. Trying to follow along on your phone is going to make it a lot harder to see everything and take notes." },
                     { title: 'Download the Zoom app ahead of time if you can:', body: `It's free, takes about 60 seconds, and makes joining the training seamless. If you'd rather not download anything, no worries. When you click the link I send you ${eventWeekday}, you'll see an option that says "Join from your browser" — that works too. Just know the app version tends to run smoother, especially if your internet isn't perfect.` },
-                    { title: 'Block out the full 3 hours:', body: "Eat first, grab some water, and come live. Live is the only way to ask your own question and get it answered on the spot." },
+                    { title: 'Block out the full 90 minutes:', body: "Eat first, grab some water, and come live. Live is the only way to ask your own question and get it answered on the spot." },
                   ].map((bullet, i) => (
                     <li key={i} className="flex items-start gap-3 text-white/90 leading-relaxed" style={{ fontSize: 'clamp(15px, 1.4vw, 18px)' }}>
                       <CheckCircle className="w-5 h-5 md:w-6 md:h-6 shrink-0 mt-0.5" style={{ color: '#F28000' }} />
