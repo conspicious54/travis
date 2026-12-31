@@ -1,3 +1,9 @@
+# ─── Jan 4 2027 free live training join link ─────────────────────────
+# Used in every text, email and calendar invite for the Jan 4 2027
+# training. This is the Zoom register link (session 893 2036 2097).
+# 302 (not 301) so browsers don't remember it for the next date.
+/jan4  https://us06web.zoom.us/webinar/register/WN_vucLUyCMRH6PjIKMSoCPOQ  302!
+
 # ─── Legacy ClickFunnels funnel URL redirects ───────────────────────
 # These were real paid-ad landing-page URLs on the old ClickFunnels
 # site (CF era). They map to equivalents on the new React site so

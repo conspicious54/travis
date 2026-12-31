@@ -320,13 +320,13 @@ export function TrainingRegistered() {
                   Be Prepared On Zoom…
                 </h3>
                 <p className="text-white/90 leading-relaxed max-w-2xl mb-5" style={{ fontSize: 'clamp(15px, 1.4vw, 18px)' }}>
-                  This upcoming live workshop will be held on Zoom, so a couple things to know before {eventWeekday} night:
+                  This live training will be held on Zoom, so a couple things to know before {eventWeekday}:
                 </p>
                 <ul className="space-y-5 max-w-2xl">
                   {[
                     { title: 'Watch from a laptop, desktop, or tablet for the best experience:', body: "I'll be sharing my screen, walking through specific examples, and dropping resources in the chat. Trying to follow along on your phone is going to make it a lot harder to see everything and take notes." },
-                    { title: 'Download the Zoom app ahead of time if you can:', body: `It's free, takes about 60 seconds, and makes joining the workshop seamless. If you'd rather not download anything, no worries. When you click the link I send you ${eventWeekday}, you'll see an option that says "Join from your browser" — that works too. Just know the app version tends to run smoother, especially if your internet isn't perfect.` },
-                    { title: 'Block out the full 90 minutes:', body: "Don't tell yourself you'll catch the replay. The women who show up live are the ones who walk away with a plan, and the bonuses I'll be giving away are only for live attendees." },
+                    { title: 'Download the Zoom app ahead of time if you can:', body: `It's free, takes about 60 seconds, and makes joining the training seamless. If you'd rather not download anything, no worries. When you click the link I send you ${eventWeekday}, you'll see an option that says "Join from your browser" — that works too. Just know the app version tends to run smoother, especially if your internet isn't perfect.` },
+                    { title: 'Block out the full 3 hours:', body: "Eat first, grab some water, and come live. Live is the only way to ask your own question and get it answered on the spot." },
                   ].map((bullet, i) => (
                     <li key={i} className="flex items-start gap-3 text-white/90 leading-relaxed" style={{ fontSize: 'clamp(15px, 1.4vw, 18px)' }}>
                       <CheckCircle className="w-5 h-5 md:w-6 md:h-6 shrink-0 mt-0.5" style={{ color: '#F28000' }} />

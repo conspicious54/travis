@@ -5,7 +5,7 @@
 ──────────────────────────────────────────────────────────────────── */
 
 export const WEBINAR_TITLE = 'Turn Any Passion Into A Profitable Amazon Business';
-export const WEBINAR_DURATION_MIN = 60;
+export const WEBINAR_DURATION_MIN = 180;
 
 /* ───── Session schedule ─────────────────────────────────────────
    Upcoming sessions as ISO 8601 strings in whatever timezone is
@@ -25,7 +25,7 @@ export const WEBINAR_DURATION_MIN = 60;
    is PST.
 ──────────────────────────────────────────────────────────────────── */
 export const WEBINAR_SCHEDULE: readonly string[] = [
-  '2026-12-06T15:00:00-08:00', // Sunday, Dec 6 2026, 3:00 PM PT
+  '2027-01-04T15:00:00-08:00', // Monday, Jan 4 2027, 3:00 PM PT
 ];
 
 export function getNextWebinarStartIso(): string {
@@ -43,7 +43,9 @@ export const WEBINAR_START_ISO = getNextWebinarStartIso();
 // encodes them correctly when the URL is embedded in the Google /
 // Outlook calendar deep links, and the ICS LOCATION field renders it
 // as-is (no commas/semicolons/backslashes to escape).
-export const WEBINAR_JOIN_URL = 'https://us06web.zoom.us/webinar/register/WN_2wE_UdS8QMelednTKhuEaQ';
+// Jan 4 2027: short link that forwards to Zoom. The Zoom address
+// itself lives in one place, the /jan4 line in public/_redirects.
+export const WEBINAR_JOIN_URL = 'https://start.travismarziani.com/jan4';
 export const WEBINAR_DESCRIPTION =
   "Travis Marziani's live training: how he picks winning products, the launch playbook he uses, and how to avoid the most common mistakes new sellers make.";
 

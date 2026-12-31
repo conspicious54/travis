@@ -217,7 +217,7 @@ export function FreeLiveTraining() {
               className="font-black uppercase tracking-wide leading-tight"
               style={{ color: '#F28000', fontFamily: '"Montserrat", sans-serif', fontSize: 'clamp(18px, 2.8vw, 30px)' }}
             >
-              FREE LIVE MASTERCLASS
+              FREE 3-HOUR LIVE TRAINING
             </p>
             <p
               className="font-black uppercase tracking-wide leading-tight mt-1"
@@ -232,7 +232,7 @@ export function FreeLiveTraining() {
             <img
               src={`${ASSET}/hero.png`}
               alt=""
-              style={{ width: 'clamp(140px, 20vh, 220px)', height: 'auto' }}
+              style={{ width: 'clamp(112px, 15vh, 176px)', height: 'auto' }}
               loading="eager"
               decoding="async"
             />
@@ -241,14 +241,20 @@ export function FreeLiveTraining() {
           {/* Headline — nowrap so 'Profitable Amazon Business'
               never breaks onto two lines; the container is wide
               enough (max-w-5xl) to hold it at the clamp ceiling. */}
+          <p
+            className="text-center font-bold text-white leading-tight mb-2"
+            style={{ fontFamily: '"Montserrat", sans-serif', fontSize: 'clamp(13px, 4.1vw, 28px)' }}
+          >
+            Make 2027 The Year You Finally Launch
+          </p>
           <h1
             className="text-center font-black tracking-tight leading-[1.08] mb-5"
             style={{ fontFamily: '"Montserrat", sans-serif' }}
           >
-            <span className="block whitespace-nowrap text-white" style={{ fontSize: 'clamp(28px, 5vw, 60px)' }}>
+            <span className="block whitespace-nowrap text-white" style={{ fontSize: 'clamp(18px, 5.9vw, 60px)' }}>
               Turn Any Passion Into A
             </span>
-            <span className="block whitespace-nowrap mt-1" style={{ color: '#F28000', fontSize: 'clamp(28px, 5vw, 60px)' }}>
+            <span className="block whitespace-nowrap mt-1" style={{ color: '#F28000', fontSize: 'clamp(18px, 5.9vw, 60px)' }}>
               Profitable Amazon Business
             </span>
           </h1>
@@ -371,6 +377,50 @@ export function FreeLiveTraining() {
               <span>{dateCaption}</span>
             </p>
           </form>
+        </div>
+      </section>
+
+      {/* ═══════════ NEW YEAR: SIX MONTHS FROM NOW ═══════════
+         Jan 4 2027 session only. Remove this section and the 2027 line
+         above the headline afterwards. */}
+      <section className="px-5 py-14 md:py-20" style={{ backgroundColor: '#0D0D0D' }}>
+        <div className="max-w-5xl mx-auto">
+          <p className="text-center text-base md:text-lg text-white/90 italic mb-3">
+            Maybe starting a business was on your list last January, too.
+          </p>
+          <h2 className="text-center font-black tracking-tight leading-[1.15] mb-10 md:mb-12 text-[25px] md:text-5xl" style={{ fontFamily: '"Montserrat", sans-serif' }}>
+            <span className="block text-white">Six Months From Now,</span>
+            <span className="block" style={{ color: '#F28000' }}>Which One Are You?</span>
+          </h2>
+
+          <div className="grid md:grid-cols-2 gap-5 md:gap-6">
+            <div className="rounded-md p-6 md:p-8" style={{ backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.25)' }}>
+              <h3 className="text-xl md:text-2xl font-black text-white mb-3" style={{ fontFamily: '"Montserrat", sans-serif' }}>
+                You Almost Signed Up
+              </h3>
+              <p className="text-base md:text-lg leading-relaxed text-white/80">
+                It's July. You still think about starting a business. You remember this page, and you remember closing it.
+              </p>
+            </div>
+            <div className="rounded-md p-6 md:p-8" style={{ backgroundColor: '#1a1a1a', border: '2px solid #F28000' }}>
+              <h3 className="text-xl md:text-2xl font-black mb-3" style={{ color: '#F28000', fontFamily: '"Montserrat", sans-serif' }}>
+                You Launched
+              </h3>
+              <p className="text-base md:text-lg leading-relaxed text-white">
+                It's July. Your product is selling on Amazon, and you're on track for over $100,000 a year in sales.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center mt-10 md:mt-12">
+            <button
+              onClick={() => scrollToForm('new_year')}
+              className="inline-flex items-center justify-center gap-2 px-7 py-4 font-black rounded-md text-base md:text-xl uppercase tracking-wide transition-colors shadow-md cursor-pointer"
+              style={{ backgroundColor: '#F28000', color: '#FFFFFF', fontFamily: '"Montserrat", sans-serif' }}
+            >
+              SAVE MY FREE SPOT <span aria-hidden>»</span>
+            </button>
+          </div>
         </div>
       </section>
 

@@ -58,6 +58,7 @@ const PrivacyPolicy          = lz(() => import('./pages/PrivacyPolicy'),        
 const LiveTraining           = lz(() => import('./pages/LiveTraining'),           'LiveTraining');
 const FreeLiveTraining       = lz(() => import('./pages/FreeLiveTraining'),       'FreeLiveTraining');
 const TrainingRegistered     = lz(() => import('./pages/TrainingRegistered'),     'TrainingRegistered');
+const Recap                  = lz(() => import('./pages/Recap'),                  'Recap');
 const PassionProductMethodRedirect = lz(() => import('./pages/AnchorRedirect'),   'PassionProductMethodRedirect');
 const AcceleratorOverviewRedirect  = lz(() => import('./pages/AnchorRedirect'),   'AcceleratorOverviewRedirect');
 const FaqRedirect                  = lz(() => import('./pages/AnchorRedirect'),   'FaqRedirect');
@@ -169,6 +170,7 @@ function AppWrapper() {
                   <Route path="/live-training" element={<LiveTraining />} />
                   <Route path="/freelivetraining" element={<FreeLiveTraining />} />
                   <Route path="/trainingregistered" element={<TrainingRegistered />} />
+                  <Route path="/recap" element={<Recap />} />
                   <Route path="/passionproductmethod" element={<PassionProductMethodRedirect />} />
                   <Route path="/acceleratoroverview" element={<AcceleratorOverviewRedirect />} />
                   <Route path="/faq" element={<FaqRedirect />} />
